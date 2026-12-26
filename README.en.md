@@ -1,0 +1,29 @@
+# Data Warehouse
+
+A data warehouse and BI site that bring together four of my projects: [Monitor de Erros](https://github.com/anac-borba/monitor-de-erros) (error tracking), [Corpora](https://github.com/anac-borba/corpora) (support knowledge base), [Cora](https://github.com/anac-borba/Cora) (personal finance) and [Render Farm](https://github.com/anac-borba/render-farm).
+
+**[See the dashboards](https://anac-borba.github.io/armazem-de-dados/)** (in Portuguese) · [Português](README.md)
+
+![Site health dashboard](docs/painel.jpg)
+
+Each system answers questions about itself. The warehouse answers what none of them can answer alone, such as how many extra support questions arrive when part of a site breaks.
+
+> [!NOTE]
+> The data is simulated. My projects have little real traffic, so I run each project's real code over an invented scenario from July to December 2026. No customer or bank data is used.
+
+- **Data contracts.** A schema change stops the load. A bad row goes to quarantine with its reason.
+- **Star schema** with five facts and ten dimensions. Date and module are conformed across systems.
+- **Slowly changing dimension (type 2)**, rebuilt from raw snapshots, so past reports never change.
+- **Change data capture** on Render Farm tasks, which recovers failed attempts the source overwrites.
+- **Metrics dictionary.** One definition per number, shared by the site and by the Power BI measures.
+- **Data protection.** A catalogue with sensitivity and retention for every field, and a command that erases a person from every layer.
+
+The dbt project has 85 tests, and the loader has 9. They check that no error counted by the source is lost and that incremental and full loads match row by row. With one million errors (1.8 million rows), loading takes 3.5 s and the dbt build with tests takes 9.7 s on two cores.
+
+```bash
+pip install -r requirements.txt && npm install
+./montar.sh
+python3 -m http.server -d _site
+```
+
+Built with DuckDB, dbt, Python and TypeScript. The reasoning behind each choice is in [`docs/decisoes`](docs/decisoes) (in Portuguese).

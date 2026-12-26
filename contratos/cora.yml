@@ -1,0 +1,36 @@
+fonte: cora
+sistema: Cora (demonstração)
+repositorio: https://github.com/anac-borba/Cora
+dona: Ana Clara Alcântara
+atualizacao: uma vez por semana, só com os dados fictícios da demonstração
+tabelas:
+  transacoes:
+    descricao: Retrato semanal das transações fictícias. Nenhum dado bancário real entra no armazém.
+    grao: uma transação por leitura
+    chave: [transacao_id, _extraido_em]
+    guarda: 24 meses
+    campos:
+      transacao_id: {tipo: VARCHAR, obrigatorio: true, descricao: Chave feita do conteúdo da transação}
+      data: {tipo: DATE, obrigatorio: true, descricao: Dia da transação}
+      estabelecimento: {tipo: VARCHAR, obrigatorio: true, descricao: Nome normalizado de quem recebeu ou pagou}
+      descricao: {tipo: VARCHAR, sensibilidade: financeiro na versão real, descricao: Texto do extrato}
+      valor: {tipo: "DECIMAL(12,2)", obrigatorio: true, sensibilidade: financeiro na versão real, descricao: Valor em reais}
+      sentido: {tipo: VARCHAR, obrigatorio: true, descricao: entrada ou saida}
+      conta: {tipo: VARCHAR, obrigatorio: true, descricao: cartao ou banco}
+      meio: {tipo: VARCHAR, descricao: Como foi pago}
+      natureza: {tipo: VARCHAR, obrigatorio: true, descricao: "gasto, receita ou interna"}
+      situacao: {tipo: VARCHAR, obrigatorio: true, descricao: prevista ou lancada}
+      parcela: {tipo: INTEGER, descricao: Número da parcela}
+      parcelas: {tipo: INTEGER, descricao: Total de parcelas}
+    regras:
+      valor negativo: "valor >= 0"
+      sentido desconhecido: "sentido IN ('entrada', 'saida')"
+  estabelecimentos:
+    descricao: Categoria de cada estabelecimento no dia da leitura.
+    grao: um estabelecimento por leitura
+    chave: [estabelecimento, _extraido_em]
+    guarda: 24 meses
+    campos:
+      estabelecimento: {tipo: VARCHAR, obrigatorio: true, descricao: Nome normalizado}
+      nome: {tipo: VARCHAR, obrigatorio: true, descricao: Nome para mostrar}
+      categoria: {tipo: VARCHAR, obrigatorio: true, descricao: Categoria que valia naquele dia}

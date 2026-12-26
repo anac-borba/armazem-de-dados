@@ -1,0 +1,7 @@
+version: 2
+models:
+  - {name: pnl_modulo_dia, description: "Erros e perguntas do mesmo módulo no mesmo dia, somados separados e depois juntados"}
+  - {name: pnl_versao, description: "Primeiros sete dias de cada versão no ar, comparados com a versão anterior"}
+  - {name: pnl_efeito_versao, description: "Dias em que um módulo passou muito do normal em erros e quantas perguntas a mais chegaram"}
+  - {name: pnl_gasto_mes, description: "Gasto por categoria e mês, com a média dos três meses anteriores"}
+  - {name: pnl_previsao_mes, description: "Previsão do fechamento de cada mês feita no mesmo dia do mês, com o valor real dos meses já fechados para medir o erro"}

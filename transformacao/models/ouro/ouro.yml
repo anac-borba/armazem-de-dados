@@ -1,0 +1,580 @@
+version: 2
+models:
+- name: dim_data
+  description: Calendário. A mesma dimensão serve a todos os fatos.
+  columns:
+  - name: data_id
+    data_type: DATE
+    description: Dia
+    data_tests:
+    - unique
+    - not_null
+  - name: ano
+    data_type: INTEGER
+    description: Ano
+  - name: mes
+    data_type: INTEGER
+    description: Mês
+  - name: ano_mes
+    data_type: VARCHAR
+    description: Ano e mês
+  - name: semana
+    data_type: DATE
+    description: Segunda-feira da semana
+  - name: dia_semana
+    data_type: INTEGER
+    description: 1 é segunda e 7 é domingo
+  - name: dia_nome
+    data_type: VARCHAR
+    description: Nome do dia
+  - name: dia_util
+    data_type: BOOLEAN
+    description: De segunda a sexta
+- name: dim_modulo
+  description: Partes do sistema. Liga os erros do Monitor às perguntas do Corpora.
+  columns:
+  - name: modulo_id
+    data_type: VARCHAR
+    description: Código do módulo
+    data_tests:
+    - unique
+    - not_null
+  - name: nome
+    data_type: VARCHAR
+    description: Nome para mostrar
+- name: dim_projeto
+  description: Sites acompanhados
+  columns:
+  - name: projeto_id
+    data_type: BIGINT
+    description: Número do site
+    data_tests:
+    - unique
+    - not_null
+  - name: nome
+    data_type: VARCHAR
+    description: Nome
+  - name: endereco
+    data_type: VARCHAR
+    description: Endereço
+  - name: desde
+    data_type: DATE
+    description: Dia em que entrou no Monitor
+- name: dim_versao
+  description: Versões de cada site, em ordem
+  columns:
+  - name: versao_id
+    data_type: VARCHAR
+    description: Chave da versão
+    data_tests:
+    - unique
+    - not_null
+  - name: projeto_id
+    data_type: BIGINT
+    description: Site
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('dim_projeto')
+          field: projeto_id
+  - name: versao
+    data_type: VARCHAR
+    description: Número da versão
+  - name: ordem
+    data_type: INTEGER
+    description: Posição entre as versões do site
+  - name: publicada_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Quando foi ao ar
+  - name: saiu_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Quando a versão seguinte entrou
+  - name: versao_anterior
+    data_type: VARCHAR
+    description: Versão anterior
+  - name: atual
+    data_type: BOOLEAN
+    description: Está no ar agora
+- name: dim_navegador
+  description: Navegador e sistema
+  columns:
+  - name: navegador_id
+    data_type: VARCHAR
+    description: Chave
+    data_tests:
+    - unique
+    - not_null
+  - name: navegador
+    data_type: VARCHAR
+    description: Nome e versão
+  - name: familia
+    data_type: VARCHAR
+    description: Nome sem a versão
+  - name: sistema
+    data_type: VARCHAR
+    description: Sistema operacional
+  - name: celular
+    data_type: BOOLEAN
+    description: É celular
+- name: dim_erro
+  description: Um erro é um grupo de ocorrências iguais
+  columns:
+  - name: erro_id
+    data_type: BIGINT
+    description: Número do erro
+    data_tests:
+    - unique
+    - not_null
+  - name: projeto_id
+    data_type: BIGINT
+    description: Site
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_projeto')
+          field: projeto_id
+  - name: tipo
+    data_type: VARCHAR
+    description: Tipo em JavaScript
+  - name: mensagem
+    data_type: VARCHAR
+    description: Mensagem
+  - name: lugar
+    data_type: VARCHAR
+    description: Função e arquivo
+  - name: primeira_versao
+    data_type: VARCHAR
+    description: Versão em que apareceu
+  - name: ultima_versao
+    data_type: VARCHAR
+    description: Última versão com ele
+  - name: situacao
+    data_type: VARCHAR
+    description: aberto, resolvido ou ignorado
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - aberto
+          - resolvido
+          - ignorado
+  - name: modulo_id
+    data_type: VARCHAR
+    description: Módulo em que mais acontece
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_modulo')
+          field: modulo_id
+- name: dim_guia
+  description: Guias da base de conhecimento
+  columns:
+  - name: guia_id
+    data_type: VARCHAR
+    description: Identificador
+    data_tests:
+    - unique
+    - not_null
+  - name: titulo
+    data_type: VARCHAR
+    description: Título
+  - name: modulo_id
+    data_type: VARCHAR
+    description: Módulo
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_modulo')
+          field: modulo_id
+  - name: atualizado_em
+    data_type: DATE
+    description: Última revisão
+- name: dim_estabelecimento
+  description: Estabelecimentos com histórico de categoria (SCD tipo 2)
+  columns:
+  - name: estabelecimento_id
+    data_type: VARCHAR
+    description: Chave desta versão da linha
+    data_tests:
+    - unique
+    - not_null
+  - name: estabelecimento
+    data_type: VARCHAR
+    description: Nome normalizado
+  - name: nome
+    data_type: VARCHAR
+    description: Nome para mostrar
+  - name: categoria
+    data_type: VARCHAR
+    description: Categoria que valeu no período
+  - name: categoria_anterior
+    data_type: VARCHAR
+    description: Categoria antes desta
+  - name: vale_de
+    data_type: DATE
+    description: Primeiro dia em que valeu
+  - name: vale_ate
+    data_type: DATE
+    description: Primeiro dia em que deixou de valer
+  - name: atual
+    data_type: BOOLEAN
+    description: É a categoria de hoje
+- name: dim_maquina
+  description: Máquinas do Render Farm
+  columns:
+  - name: maquina_id
+    data_type: VARCHAR
+    description: Número da máquina
+    data_tests:
+    - unique
+    - not_null
+  - name: maquina
+    data_type: VARCHAR
+    description: Nome
+  - name: placa
+    data_type: VARCHAR
+    description: Placa de vídeo
+- name: dim_trabalho
+  description: Cenas enviadas para render
+  columns:
+  - name: trabalho_id
+    data_type: BIGINT
+    description: Número do trabalho
+    data_tests:
+    - unique
+    - not_null
+  - name: cena
+    data_type: VARCHAR
+    description: Cena
+  - name: situacao
+    data_type: VARCHAR
+    description: Situação final
+  - name: criado_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Quando foi enviado
+  - name: terminado_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Quando terminou
+- name: fato_ocorrencia
+  description: 'Grão: uma ocorrência de erro'
+  columns:
+  - name: evento_id
+    data_type: BIGINT
+    description: Número do evento
+    data_tests:
+    - unique
+    - not_null
+  - name: data_id
+    data_type: DATE
+    description: Dia no horário de Brasília
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_data')
+          field: data_id
+  - name: hora
+    data_type: INTEGER
+    description: Hora no horário de Brasília
+  - name: ocorrido_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Instante
+  - name: erro_id
+    data_type: BIGINT
+    description: Erro
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_erro')
+          field: erro_id
+  - name: projeto_id
+    data_type: BIGINT
+    description: Site
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_projeto')
+          field: projeto_id
+  - name: versao_id
+    data_type: VARCHAR
+    description: Versão
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_versao')
+          field: versao_id
+  - name: navegador_id
+    data_type: VARCHAR
+    description: Navegador
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_navegador')
+          field: navegador_id
+  - name: modulo_id
+    data_type: VARCHAR
+    description: Módulo
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_modulo')
+          field: modulo_id
+  - name: pessoa
+    data_type: VARCHAR
+    description: Marca que serve só para contar pessoas
+  - name: extraido_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Leitura que trouxe a linha
+- name: fato_ciclo_erro
+  description: 'Grão: um ciclo de vida de um erro, de aberto a resolvido. Se o erro volta, começa outro ciclo.'
+  columns:
+  - name: ciclo_id
+    data_type: VARCHAR
+    description: Chave do ciclo
+    data_tests:
+    - unique
+    - not_null
+  - name: erro_id
+    data_type: BIGINT
+    description: Erro
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_erro')
+          field: erro_id
+  - name: ciclo
+    data_type: INTEGER
+    description: 1 é a primeira vez
+  - name: projeto_id
+    data_type: BIGINT
+    description: Site
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_projeto')
+          field: projeto_id
+  - name: modulo_id
+    data_type: VARCHAR
+    description: Módulo
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_modulo')
+          field: modulo_id
+  - name: data_id
+    data_type: DATE
+    description: Dia em que abriu
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_data')
+          field: data_id
+  - name: resolvido_data_id
+    data_type: DATE
+    description: Dia em que foi resolvido
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('dim_data')
+          field: data_id
+  - name: aberto_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Quando abriu
+  - name: resolvido_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Quando foi resolvido
+  - name: horas_ate_resolver
+    data_type: DOUBLE
+    description: Horas entre abrir e resolver
+  - name: voltou
+    data_type: BOOLEAN
+    description: O erro já tinha sido resolvido antes
+- name: fato_uso_guia
+  description: 'Grão: uma pergunta, abertura ou avaliação'
+  columns:
+  - name: uso_id
+    data_type: VARCHAR
+    description: Chave
+    data_tests:
+    - unique
+    - not_null
+  - name: data_id
+    data_type: DATE
+    description: Dia no horário de Brasília
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_data')
+          field: data_id
+  - name: hora
+    data_type: INTEGER
+    description: Hora
+  - name: guia_id
+    data_type: VARCHAR
+    description: Guia em primeiro lugar
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_guia')
+          field: guia_id
+  - name: modulo_id
+    data_type: VARCHAR
+    description: Módulo
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_modulo')
+          field: modulo_id
+  - name: tipo
+    data_type: VARCHAR
+    description: pergunta, abertura ou avaliacao
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - pergunta
+          - abertura
+          - avaliacao
+  - name: pergunta_marca
+    data_type: VARCHAR
+    description: Marca da pergunta, sem o texto
+  - name: confianca
+    data_type: DOUBLE
+    description: Confiança da busca, de 0 a 1
+  - name: avaliacao
+    data_type: INTEGER
+    description: 1 ajudou e -1 não ajudou
+- name: fato_transacao
+  description: 'Grão: uma transação fictícia da demonstração'
+  columns:
+  - name: transacao_id
+    data_type: VARCHAR
+    description: Chave feita do conteúdo
+    data_tests:
+    - unique
+    - not_null
+  - name: data_id
+    data_type: DATE
+    description: Dia
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_data')
+          field: data_id
+  - name: estabelecimento_id
+    data_type: VARCHAR
+    description: Estabelecimento com a categoria que valia no dia
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_estabelecimento')
+          field: estabelecimento_id
+  - name: sentido
+    data_type: VARCHAR
+    description: entrada ou saida
+  - name: natureza
+    data_type: VARCHAR
+    description: gasto, receita ou interna
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - gasto
+          - receita
+          - interna
+  - name: conta
+    data_type: VARCHAR
+    description: cartao ou banco
+  - name: meio
+    data_type: VARCHAR
+    description: Como foi pago
+  - name: situacao
+    data_type: VARCHAR
+    description: prevista ou lancada
+  - name: valor
+    data_type: DECIMAL(12,2)
+    description: Valor em reais
+  - name: parcela
+    data_type: INTEGER
+    description: Número da parcela
+  - name: parcelas
+    data_type: INTEGER
+    description: Total de parcelas
+- name: fato_tentativa
+  description: 'Grão: uma tentativa de uma máquina renderizar uma tarefa'
+  columns:
+  - name: tentativa_id
+    data_type: BIGINT
+    description: Chave
+    data_tests:
+    - unique
+    - not_null
+  - name: data_id
+    data_type: DATE
+    description: Dia
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_data')
+          field: data_id
+  - name: trabalho_id
+    data_type: BIGINT
+    description: Trabalho
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_trabalho')
+          field: trabalho_id
+  - name: tarefa_id
+    data_type: BIGINT
+    description: Tarefa
+  - name: maquina_id
+    data_type: VARCHAR
+    description: Máquina
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_maquina')
+          field: maquina_id
+  - name: tentativa
+    data_type: INTEGER
+    description: Número da tentativa
+  - name: resultado
+    data_type: VARCHAR
+    description: concluida, falhou ou cancelada
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - concluida
+          - falhou
+          - cancelada
+  - name: motivo
+    data_type: VARCHAR
+    description: Motivo da falha
+  - name: quadros_prontos
+    data_type: INTEGER
+    description: Quadros entregues, zero quando falhou
+  - name: segundos
+    data_type: DOUBLE
+    description: Duração

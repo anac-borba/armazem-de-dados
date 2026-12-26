@@ -1,0 +1,13 @@
+node_modules/
+.externo/
+.venv/
+__pycache__/
+dados/
+_site/
+*.duckdb
+*.duckdb.wal
+transformacao/target/
+transformacao/logs/
+transformacao/dbt_packages/
+transformacao/.user.yml
+.pytest_cache/

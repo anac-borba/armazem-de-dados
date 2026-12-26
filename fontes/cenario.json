@@ -1,0 +1,700 @@
+{
+ "semente": 20260701,
+ "inicio": "2026-07-01",
+ "fim": "2026-12-26",
+ "projetos": [
+  {
+   "nome": "Vereda Web",
+   "endereco": "web.vereda.exemplo",
+   "modulos": [
+    "nf",
+    "financeiro",
+    "tarefas",
+    "estoque",
+    "permissoes",
+    "atendimento"
+   ],
+   "versoes": [
+    {
+     "versao": "4.0.0",
+     "em": "2026-07-01"
+    },
+    {
+     "versao": "4.1.0",
+     "em": "2026-07-15"
+    },
+    {
+     "versao": "4.2.0",
+     "em": "2026-07-29"
+    },
+    {
+     "versao": "4.3.0",
+     "em": "2026-08-12",
+     "modulo": "nf",
+     "defeitos": 2
+    },
+    {
+     "versao": "4.4.0",
+     "em": "2026-08-26"
+    },
+    {
+     "versao": "4.5.0",
+     "em": "2026-09-09"
+    },
+    {
+     "versao": "4.6.0",
+     "em": "2026-09-23"
+    },
+    {
+     "versao": "4.7.0",
+     "em": "2026-10-07"
+    },
+    {
+     "versao": "4.8.0",
+     "em": "2026-10-21"
+    },
+    {
+     "versao": "4.9.0",
+     "em": "2026-11-04",
+     "modulo": "estoque",
+     "defeitos": 2
+    },
+    {
+     "versao": "4.10.0",
+     "em": "2026-11-18"
+    },
+    {
+     "versao": "4.11.0",
+     "em": "2026-12-02"
+    },
+    {
+     "versao": "4.12.0",
+     "em": "2026-12-16"
+    }
+   ]
+  },
+  {
+   "nome": "Vereda App",
+   "endereco": "app.vereda.exemplo",
+   "modulos": [
+    "app",
+    "tarefas",
+    "estoque"
+   ],
+   "versoes": [
+    {
+     "versao": "2.0.0",
+     "em": "2026-07-06"
+    },
+    {
+     "versao": "2.1.0",
+     "em": "2026-07-27"
+    },
+    {
+     "versao": "2.2.0",
+     "em": "2026-08-17"
+    },
+    {
+     "versao": "2.3.0",
+     "em": "2026-09-07"
+    },
+    {
+     "versao": "2.4.0",
+     "em": "2026-09-28",
+     "modulo": "app",
+     "defeitos": 2
+    },
+    {
+     "versao": "2.5.0",
+     "em": "2026-10-19"
+    },
+    {
+     "versao": "2.6.0",
+     "em": "2026-11-09"
+    },
+    {
+     "versao": "2.7.0",
+     "em": "2026-11-30"
+    },
+    {
+     "versao": "2.8.0",
+     "em": "2026-12-21"
+    }
+   ]
+  },
+  {
+   "nome": "Portal do Tutor",
+   "endereco": "tutor.vereda.exemplo",
+   "modulos": [
+    "tarefas",
+    "financeiro",
+    "permissoes"
+   ],
+   "versoes": [
+    {
+     "versao": "1.0.0",
+     "em": "2026-07-02"
+    },
+    {
+     "versao": "1.1.0",
+     "em": "2026-07-30"
+    },
+    {
+     "versao": "1.2.0",
+     "em": "2026-08-27"
+    },
+    {
+     "versao": "1.3.0",
+     "em": "2026-09-24"
+    },
+    {
+     "versao": "1.4.0",
+     "em": "2026-10-22"
+    },
+    {
+     "versao": "1.5.0",
+     "em": "2026-11-19"
+    },
+    {
+     "versao": "1.6.0",
+     "em": "2026-12-17"
+    }
+   ]
+  },
+  {
+   "nome": "Vereda Conversas",
+   "endereco": "conversas.vereda.exemplo",
+   "modulos": [
+    "chat",
+    "atendimento"
+   ],
+   "versoes": [
+    {
+     "versao": "3.0.0",
+     "em": "2026-07-08"
+    },
+    {
+     "versao": "3.1.0",
+     "em": "2026-07-26"
+    },
+    {
+     "versao": "3.2.0",
+     "em": "2026-08-13"
+    },
+    {
+     "versao": "3.3.0",
+     "em": "2026-08-31"
+    },
+    {
+     "versao": "3.4.0",
+     "em": "2026-09-18"
+    },
+    {
+     "versao": "3.5.0",
+     "em": "2026-10-06",
+     "modulo": "chat",
+     "defeitos": 2
+    },
+    {
+     "versao": "3.6.0",
+     "em": "2026-10-24"
+    },
+    {
+     "versao": "3.7.0",
+     "em": "2026-11-11"
+    },
+    {
+     "versao": "3.8.0",
+     "em": "2026-11-29"
+    },
+    {
+     "versao": "3.9.0",
+     "em": "2026-12-17"
+    }
+   ]
+  }
+ ],
+ "falhas": {
+  "nf": [
+   [
+    "Error",
+    "Falha ao transmitir a nota: servidor respondeu 500"
+   ],
+   [
+    "TypeError",
+    "Cannot read properties of undefined (reading 'serie')"
+   ],
+   [
+    "Error",
+    "Schema da NF-e inválido no campo CFOP"
+   ],
+   [
+    "UnhandledRejection",
+    "Tempo esgotado ao consultar a Sefaz"
+   ],
+   [
+    "TypeError",
+    "Cannot read properties of null (reading 'tomador')"
+   ]
+  ],
+  "financeiro": [
+   [
+    "RangeError",
+    "Invalid time value ao calcular juros"
+   ],
+   [
+    "Error",
+    "Falha ao gerar boleto: servidor respondeu 502"
+   ],
+   [
+    "TypeError",
+    "Cannot read properties of undefined (reading 'parcelas')"
+   ],
+   [
+    "UnhandledRejection",
+    "Tempo esgotado ao estornar pagamento"
+   ]
+  ],
+  "app": [
+   [
+    "Error",
+    "QuotaExceededError ao guardar foto do exame"
+   ],
+   [
+    "UnhandledRejection",
+    "Fila de sincronização travada"
+   ],
+   [
+    "TypeError",
+    "undefined is not an object (evaluating pet.vacinas)"
+   ],
+   [
+    "Error",
+    "Falha ao registrar aparelho para avisos"
+   ]
+  ],
+  "tarefas": [
+   [
+    "TypeError",
+    "Cannot read properties of undefined (reading 'horario')"
+   ],
+   [
+    "RangeError",
+    "Invalid time value ao abrir a agenda"
+   ],
+   [
+    "Error",
+    "Conflito de horário não tratado"
+   ],
+   [
+    "UnhandledRejection",
+    "Tempo esgotado ao carregar a semana"
+   ]
+  ],
+  "estoque": [
+   [
+    "TypeError",
+    "Cannot read properties of null (reading 'validade')"
+   ],
+   [
+    "Error",
+    "Baixa de estoque negativa"
+   ],
+   [
+    "UnhandledRejection",
+    "Tempo esgotado ao buscar lotes"
+   ],
+   [
+    "RangeError",
+    "Maximum call stack size exceeded ao somar doses"
+   ]
+  ],
+  "permissoes": [
+   [
+    "Error",
+    "Sessão expirada sem redirecionar"
+   ],
+   [
+    "TypeError",
+    "Cannot read properties of undefined (reading 'perfil')"
+   ]
+  ],
+  "chat": [
+   [
+    "Error",
+    "WebSocket fechado antes de conectar"
+   ],
+   [
+    "TypeError",
+    "Cannot read properties of undefined (reading 'atendente')"
+   ],
+   [
+    "UnhandledRejection",
+    "Tempo esgotado ao enviar anexo"
+   ],
+   [
+    "Error",
+    "Mensagem repetida recebida do servidor"
+   ]
+  ],
+  "atendimento": [
+   [
+    "Error",
+    "Modelo de resposta não encontrado"
+   ],
+   [
+    "TypeError",
+    "Cannot read properties of null (reading 'cliente')"
+   ]
+  ]
+ },
+ "perguntas": {
+  "nf": {
+   "porDia": 5,
+   "textos": [
+    [
+     "Rejeicao: Duplicidade de NF-e, com diferença na Chave de Acesso",
+     "nfe-duplicidade"
+    ],
+    [
+     "a contadora emitiu notas por fora e agora a sefaz diz que o número já existe",
+     "nfe-duplicidade"
+    ],
+    [
+     "nota de serviço recusada, fala que o documento do tomador é inválido",
+     "nfse-cpf-tutor"
+    ],
+    [
+     "falta o código da lista de serviços na nfse do banho",
+     "nfse-codigo-servico"
+    ],
+    [
+     "erro 773 vendendo ração para cliente de outro estado",
+     "nfe-cfop-773"
+    ],
+    [
+     "a receita estadual devolveu a nota dizendo que esse número já foi usado",
+     "nfe-duplicidade"
+    ],
+    [
+     "emiti pelo emissor gratuito e agora a numeração bate com uma nota antiga",
+     "nfe-duplicidade"
+    ],
+    [
+     "a prefeitura não aceita a nota porque o cpf da dona do gato está errado",
+     "nfse-cpf-tutor"
+    ],
+    [
+     "digitei o cnpj errado do cliente e a nota de serviço voltou",
+     "nfse-cpf-tutor"
+    ],
+    [
+     "qual código eu coloco para tosa na nota de serviço?",
+     "nfse-codigo-servico"
+    ],
+    [
+     "vendi uma coleira para Minas e a nota deu problema de cfop",
+     "nfe-cfop-773"
+    ],
+    [
+     "rejeição duplicidade nfe",
+     "nfe-duplicidade"
+    ],
+    [
+     "preciso emitir nota de devolução"
+    ]
+   ]
+  },
+  "financeiro": {
+   "porDia": 4,
+   "textos": [
+    [
+     "boleto vencido veio mais caro na segunda via",
+     "fin-boleto-juros"
+    ],
+    [
+     "preciso estornar um pagamento no cartão que passou duas vezes",
+     "fin-estorno-cartao"
+    ],
+    [
+     "cliente quer reembolso da consulta que cancelou",
+     "fin-estorno-cartao"
+    ],
+    [
+     "o tutor pagou atrasado e reclamou que o valor do boleto aumentou",
+     "fin-boleto-juros"
+    ],
+    [
+     "como tiro a multa de uma cobrança que passou do dia?",
+     "fin-boleto-juros"
+    ],
+    [
+     "passei o valor errado na maquininha e quero devolver o dinheiro",
+     "fin-estorno-cartao"
+    ],
+    [
+     "dá para parcelar a cirurgia em dez vezes?"
+    ],
+    [
+     "como integro com a maquininha nova"
+    ],
+    [
+     "o relatório de comissão dos veterinários está zerado"
+    ],
+    [
+     "relatório de comissão não bate"
+    ]
+   ]
+  },
+  "app": {
+   "porDia": 6,
+   "textos": [
+    [
+     "não recebo aviso no celular quando marcam consulta",
+     "app-notificacoes"
+    ],
+    [
+     "atendi numa fazenda sem internet e não aparece no computador",
+     "app-sincronizacao"
+    ],
+    [
+     "o raio-x não carrega pelo aplicativo",
+     "app-exame-pesado"
+    ],
+    [
+     "arquivo do exame muito grande dá erro",
+     "app-exame-pesado"
+    ],
+    [
+     "app offline ficou com pendências para enviar",
+     "app-sincronizacao"
+    ],
+    [
+     "o celular da doutora não toca quando entra um agendamento",
+     "app-notificacoes"
+    ],
+    [
+     "os alertas do aplicativo pararam de chegar",
+     "app-notificacoes"
+    ],
+    [
+     "fiz a consulta em casa sem sinal e o prontuário não subiu",
+     "app-sincronizacao"
+    ],
+    [
+     "a foto do ultrassom fica rodando e não envia",
+     "app-exame-pesado"
+    ],
+    [
+     "o aplicativo fecha sozinho no tablet"
+    ]
+   ]
+  },
+  "tarefas": {
+   "porDia": 5,
+   "textos": [
+    [
+     "marcaram dois cachorros no mesmo horário",
+     "age-horario-duplo"
+    ],
+    [
+     "a ficha não gerou o lembrete do reforço da vacina",
+     "age-vacina-lembrete"
+    ],
+    [
+     "como faço para o retorno não gerar cobrança",
+     "age-retorno-gratis"
+    ],
+    [
+     "a agenda aceitou dois atendimentos às 10h para a mesma veterinária",
+     "age-horario-duplo"
+    ],
+    [
+     "não quero mais que encaixem paciente em cima de outro",
+     "age-horario-duplo"
+    ],
+    [
+     "o sistema não avisou a data da segunda dose do filhote",
+     "age-vacina-lembrete"
+    ],
+    [
+     "o cachorro volta semana que vem só para tirar os pontos, não pode cobrar de novo",
+     "age-retorno-gratis"
+    ],
+    [
+     "quero mandar a agenda para o google"
+    ],
+    [
+     "como importo a agenda do sistema antigo"
+    ]
+   ]
+  },
+  "permissoes": {
+   "porDia": 3,
+   "textos": [
+    [
+     "o que a recepção consegue ver no sistema",
+     "perm-perfis"
+    ],
+    [
+     "a veterinária esqueceu a senha",
+     "perm-nova-senha"
+    ],
+    [
+     "quem trabalha no balcão pode abrir os relatórios?",
+     "perm-perfis"
+    ],
+    [
+     "a funcionária nova não consegue entrar, perdeu o acesso",
+     "perm-nova-senha"
+    ]
+   ]
+  },
+  "estoque": {
+   "porDia": 3,
+   "textos": [
+    [
+     "não deixa vender o remédio porque o lote está vencido",
+     "est-lote-vencido"
+    ],
+    [
+     "quero dar baixa só nos ml que usei do frasco",
+     "est-dose-fracionada"
+    ],
+    [
+     "a validade do antibiótico passou e o caixa travou na venda",
+     "est-lote-vencido"
+    ],
+    [
+     "usei meia ampola e o estoque descontou a caixa inteira",
+     "est-dose-fracionada"
+    ],
+    [
+     "como faço inventário com leitor de código de barras"
+    ],
+    [
+     "quero imprimir etiqueta de código de barras"
+    ]
+   ]
+  },
+  "chat": {
+   "porDia": 3,
+   "textos": [
+    [
+     "a resposta automática da noite não está saindo",
+     "chat-fora-horario"
+    ],
+    [
+     "tem conversa na fila que ninguém assumiu",
+     "chat-conversa-sem-dono"
+    ],
+    [
+     "quem escreve de madrugada fica sem retorno nenhum",
+     "chat-fora-horario"
+    ],
+    [
+     "os clientes mandam mensagem e nenhum atendente pega",
+     "chat-conversa-sem-dono"
+    ]
+   ]
+  },
+  "atendimento": {
+   "porDia": 2,
+   "textos": [
+    [
+     "como escrever resposta com um tom melhor",
+     "atd-resposta-boa"
+    ],
+    [
+     "a tutora pediu os dados dela por causa da lgpd",
+     "atd-copia-dados"
+    ],
+    [
+     "dicas para explicar melhor as coisas para o cliente",
+     "atd-resposta-boa"
+    ],
+    [
+     "um cliente quer saber tudo que guardamos sobre ele",
+     "atd-copia-dados"
+    ]
+   ]
+  }
+ },
+ "guiasFracos": [
+  "app-sincronizacao",
+  "nfe-cfop-773"
+ ],
+ "categoriasCorrigidas": [
+  {
+   "em": "2026-10-01",
+   "estabelecimento": "livraria cultura",
+   "categoria": "Lazer"
+  },
+  {
+   "em": "2026-11-05",
+   "estabelecimento": "loja sp",
+   "categoria": "Compras"
+  }
+ ],
+ "maquinas": [
+  {
+   "nome": "estudio-01",
+   "placa": "RTX 4080",
+   "ritmo": 0.55,
+   "falha": 0.015
+  },
+  {
+   "nome": "estudio-02",
+   "placa": "RTX 4080",
+   "ritmo": 0.58,
+   "falha": 0.02
+  },
+  {
+   "nome": "sala-01",
+   "placa": "RTX 3060",
+   "ritmo": 1.0,
+   "falha": 0.03
+  },
+  {
+   "nome": "sala-02",
+   "placa": "RTX 3060",
+   "ritmo": 1.05,
+   "falha": 0.055,
+   "quebra_em": "2026-10-12",
+   "conserta_em": "2026-11-23"
+  },
+  {
+   "nome": "notebook",
+   "placa": "sem placa",
+   "ritmo": 2.6,
+   "falha": 0.06
+  }
+ ],
+ "cenas": [
+  {
+   "nome": "Corredor",
+   "quadros": 120,
+   "segundos": 38
+  },
+  {
+   "nome": "Chuva na janela",
+   "quadros": 180,
+   "segundos": 52
+  },
+  {
+   "nome": "Estação",
+   "quadros": 240,
+   "segundos": 44
+  },
+  {
+   "nome": "Close do relógio",
+   "quadros": 90,
+   "segundos": 30
+  },
+  {
+   "nome": "Praia de noite",
+   "quadros": 150,
+   "segundos": 75
+  }
+ ]
+}

@@ -1,0 +1,65 @@
+fonte: monitor
+sistema: Monitor de Erros
+repositorio: https://github.com/anac-borba/monitor-de-erros
+dona: Ana Clara Alcântara
+atualizacao: de hora em hora, porque a origem guarda só os últimos 100 eventos de cada erro
+tabelas:
+  eventos:
+    descricao: Cada vez que um erro aconteceu na tela de alguém.
+    grao: um evento
+    chave: [evento_id]
+    guarda: 24 meses
+    campos:
+      evento_id: {tipo: BIGINT, obrigatorio: true, descricao: Número do evento na origem}
+      erro_id: {tipo: BIGINT, obrigatorio: true, descricao: Erro a que o evento pertence}
+      projeto_id: {tipo: BIGINT, obrigatorio: true, descricao: Site em que aconteceu}
+      ocorrido_em: {tipo: BIGINT, obrigatorio: true, descricao: Instante em milissegundos desde 1970}
+      versao: {tipo: VARCHAR, descricao: Versão do site que estava no ar}
+      navegador: {tipo: VARCHAR, descricao: Nome e versão do navegador}
+      sistema: {tipo: VARCHAR, descricao: Sistema operacional}
+      pessoa: {tipo: VARCHAR, sensibilidade: pseudônimo, descricao: Marca no lugar da pessoa, para contar pessoas diferentes}
+      modulo: {tipo: VARCHAR, descricao: Parte do sistema em que o erro aconteceu}
+    regras:
+      veio do futuro: "epoch_ms(ocorrido_em) <= _extraido_em + INTERVAL 1 HOUR"
+      site desconhecido: "projeto_id IN (SELECT projeto_id FROM bronze.monitor_projetos)"
+  erros:
+    descricao: Retrato de cada erro que mudou desde a leitura anterior.
+    grao: um erro por leitura
+    chave: [erro_id, _extraido_em]
+    guarda: 24 meses
+    campos:
+      erro_id: {tipo: BIGINT, obrigatorio: true, descricao: Número do erro na origem}
+      projeto_id: {tipo: BIGINT, obrigatorio: true, descricao: Site do erro}
+      tipo: {tipo: VARCHAR, obrigatorio: true, descricao: Tipo do erro em JavaScript}
+      mensagem: {tipo: VARCHAR, obrigatorio: true, sensibilidade: mascarado na origem, descricao: Mensagem já sem dados pessoais}
+      lugar: {tipo: VARCHAR, descricao: Função e arquivo em que o erro nasceu}
+      situacao: {tipo: VARCHAR, obrigatorio: true, descricao: "unresolved, resolved ou ignored"}
+      ocorrencias: {tipo: BIGINT, obrigatorio: true, descricao: Total contado pela origem}
+      primeira_vez: {tipo: BIGINT, obrigatorio: true, descricao: Primeira ocorrência}
+      ultima_vez: {tipo: BIGINT, obrigatorio: true, descricao: Última ocorrência}
+      primeira_versao: {tipo: VARCHAR, descricao: Versão em que apareceu}
+      ultima_versao: {tipo: VARCHAR, descricao: Versão da última ocorrência}
+      resolvido_na_versao: {tipo: VARCHAR, descricao: Versão em que foi dado como resolvido}
+      resolvido_em: {tipo: BIGINT, descricao: Quando foi dado como resolvido}
+      voltou_em: {tipo: BIGINT, descricao: Quando voltou depois de resolvido}
+    regras:
+      situação desconhecida: "situacao IN ('unresolved', 'resolved', 'ignored')"
+  projetos:
+    descricao: Sites acompanhados. A chave de acesso de cada um não sai da origem.
+    grao: um site
+    chave: [projeto_id]
+    guarda: enquanto o site existir
+    campos:
+      projeto_id: {tipo: BIGINT, obrigatorio: true, descricao: Número do site na origem}
+      nome: {tipo: VARCHAR, obrigatorio: true, descricao: Nome do site}
+      endereco: {tipo: VARCHAR, descricao: Endereço do site}
+      criado_em: {tipo: BIGINT, descricao: Quando o site entrou no Monitor}
+  versoes:
+    descricao: Versões publicadas de cada site.
+    grao: um site e uma versão
+    chave: [projeto_id, versao]
+    guarda: enquanto o site existir
+    campos:
+      projeto_id: {tipo: BIGINT, obrigatorio: true, descricao: Site}
+      versao: {tipo: VARCHAR, obrigatorio: true, descricao: Número da versão}
+      publicada_em: {tipo: BIGINT, obrigatorio: true, descricao: Quando foi ao ar}

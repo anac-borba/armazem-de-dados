@@ -1,0 +1,1 @@
+select n.total, o.total from (select count(*) as total from {{ ref('prt_transacoes') }} where not sumiu_da_origem) n, (select count(*) as total from {{ ref('fato_transacao') }}) o where n.total <> o.total

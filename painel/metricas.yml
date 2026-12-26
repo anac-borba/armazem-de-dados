@@ -1,0 +1,135 @@
+# Um número, uma definição. Os painéis, a página de métricas e as medidas do Power BI saem daqui.
+erros:
+  nome: Erros
+  painel: saude
+  definicao: Quantas vezes algum erro apareceu na tela de alguém.
+  tabela: fato_ocorrencia
+  dia: data_id
+  sql: count(*)
+  bom: menos
+  dax: COUNTROWS ( fato_ocorrencia )
+pessoas_afetadas:
+  nome: Pessoas afetadas
+  painel: saude
+  definicao: Pessoas diferentes que viram pelo menos um erro no período. Quem viu dez conta uma vez.
+  tabela: fato_ocorrencia
+  dia: data_id
+  sql: count(DISTINCT pessoa)
+  bom: menos
+  dax: DISTINCTCOUNT ( fato_ocorrencia[pessoa] )
+dias_ate_resolver:
+  nome: Dias até resolver
+  painel: saude
+  definicao: Mediana dos dias entre um erro abrir e ser resolvido, contando os que foram resolvidos no período. Usa a mediana porque um erro esquecido por meses puxaria a média.
+  tabela: fato_ciclo_erro
+  dia: resolvido_data_id
+  sql: median(horas_ate_resolver) / 24
+  casas: 1
+  bom: menos
+  dax: |-
+    CALCULATE (
+        MEDIAN ( fato_ciclo_erro[horas_ate_resolver] ) / 24,
+        USERELATIONSHIP ( fato_ciclo_erro[resolvido_data_id], dim_data[data_id] )
+    )
+erros_abertos:
+  nome: Erros em aberto
+  painel: saude
+  definicao: Erros diferentes que ninguém tinha resolvido no fim do período.
+  tabela: fato_ciclo_erro
+  dia: data_id
+  retrato: "resolvido_data_id IS NULL OR resolvido_data_id > $fim"
+  sql: count(*)
+  bom: menos
+  dax: |-
+    VAR fim = MAX ( dim_data[data_id] )
+    RETURN
+        CALCULATE (
+            COUNTROWS ( fato_ciclo_erro ),
+            REMOVEFILTERS ( dim_data ),
+            fato_ciclo_erro[data_id] <= fim,
+            ISBLANK ( fato_ciclo_erro[resolvido_data_id] ) || fato_ciclo_erro[resolvido_data_id] > fim
+        )
+perguntas:
+  nome: Perguntas
+  painel: atendimento
+  definicao: Perguntas feitas ao Corpora.
+  tabela: fato_uso_guia
+  dia: data_id
+  onde: "tipo = 'pergunta'"
+  sql: count(*)
+  bom: nenhum
+  dax: 'CALCULATE ( COUNTROWS ( fato_uso_guia ), fato_uso_guia[tipo] = "pergunta" )'
+respostas_que_ajudaram:
+  nome: Respostas que ajudaram
+  painel: atendimento
+  definicao: Das respostas que alguém avaliou, quantas foram marcadas como úteis. Quem não avaliou fica de fora.
+  tabela: fato_uso_guia
+  dia: data_id
+  onde: "tipo = 'avaliacao'"
+  sql: 100.0 * avg(CASE WHEN avaliacao = 1 THEN 1 ELSE 0 END)
+  unidade: "%"
+  bom: mais
+  dax: |-
+    100 * DIVIDE (
+        CALCULATE ( COUNTROWS ( fato_uso_guia ), fato_uso_guia[tipo] = "avaliacao", fato_uso_guia[avaliacao] = 1 ),
+        CALCULATE ( COUNTROWS ( fato_uso_guia ), fato_uso_guia[tipo] = "avaliacao" )
+    )
+perguntas_sem_guia:
+  nome: Perguntas sem guia à altura
+  painel: atendimento
+  definicao: Perguntas em que a busca não achou guia ou achou com confiança abaixo de 30%.
+  tabela: fato_uso_guia
+  dia: data_id
+  onde: "tipo = 'pergunta'"
+  sql: 100.0 * avg(CASE WHEN confianca < 0.3 THEN 1 ELSE 0 END)
+  unidade: "%"
+  bom: menos
+  dax: |-
+    100 * DIVIDE (
+        CALCULATE ( COUNTROWS ( fato_uso_guia ), fato_uso_guia[tipo] = "pergunta", fato_uso_guia[confianca] < 0.3 ),
+        CALCULATE ( COUNTROWS ( fato_uso_guia ), fato_uso_guia[tipo] = "pergunta" )
+    )
+gasto:
+  nome: Gasto
+  painel: financas
+  definicao: Tudo o que saiu, no cartão ou no banco, sem contar dinheiro que só trocou de conta.
+  tabela: fato_transacao
+  dia: data_id
+  onde: "natureza = 'gasto' AND sentido = 'saida'"
+  sql: sum(valor)
+  unidade: R$
+  bom: menos
+  dax: 'CALCULATE ( SUM ( fato_transacao[valor] ), fato_transacao[natureza] = "gasto", fato_transacao[sentido] = "saida" )'
+quadros_prontos:
+  nome: Quadros prontos
+  painel: operacao
+  definicao: Quadros entregues. Quadro de tentativa que falhou não conta.
+  tabela: fato_tentativa
+  dia: data_id
+  sql: sum(quadros_prontos)
+  bom: mais
+  dax: SUM ( fato_tentativa[quadros_prontos] )
+quadros_por_hora:
+  nome: Quadros por hora de máquina
+  painel: operacao
+  definicao: Quadros entregues divididos pelas horas trabalhadas, incluindo as horas que se perderam em falhas.
+  tabela: fato_tentativa
+  dia: data_id
+  sql: sum(quadros_prontos) / (sum(segundos) / 3600)
+  bom: mais
+  dax: DIVIDE ( SUM ( fato_tentativa[quadros_prontos] ), SUM ( fato_tentativa[segundos] ) / 3600 )
+tempo_perdido:
+  nome: Tempo perdido com falhas
+  painel: operacao
+  definicao: Parte do tempo de máquina gasta em tentativas que falharam e precisaram ser refeitas.
+  tabela: fato_tentativa
+  dia: data_id
+  sql: 100.0 * coalesce(sum(segundos) FILTER (WHERE resultado = 'falhou'), 0) / sum(segundos)
+  casas: 1
+  unidade: "%"
+  bom: menos
+  dax: |-
+    100 * DIVIDE (
+        CALCULATE ( SUM ( fato_tentativa[segundos] ), fato_tentativa[resultado] = "falhou" ),
+        SUM ( fato_tentativa[segundos] )
+    )

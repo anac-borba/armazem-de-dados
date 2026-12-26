@@ -1,0 +1,68 @@
+# Armazém de Dados
+
+Data warehouse e BI que juntam quatro dos meus projetos: [Monitor de Erros](https://github.com/anac-borba/monitor-de-erros), [Corpora](https://github.com/anac-borba/corpora), [Cora](https://github.com/anac-borba/Cora) e [Render Farm](https://github.com/anac-borba/render-farm).
+
+**[Ver os painéis](https://anac-borba.github.io/armazem-de-dados/)** · [English](README.en.md)
+
+![Painel de saúde dos sites](docs/painel.jpg)
+
+Cada sistema responde sobre si. O armazém responde o que nenhum deles sabe sozinho, como quantas perguntas a mais chegam no suporte quando uma parte do site quebra.
+
+> [!NOTE]
+> Os dados são simulados. O volume real dos meus projetos é pequeno, então rodo o código de verdade de cada um (o Monitor recebe os erros, a busca do Corpora responde as perguntas, o agendador do Render Farm distribui as tarefas) sobre um cenário inventado de julho a dezembro de 2026. Nenhum dado de cliente ou de banco entra aqui.
+
+## Como funciona
+
+```mermaid
+flowchart LR
+  M[Monitor de Erros] --> C{Contrato}
+  K[Corpora] --> C
+  O[Cora, demonstração] --> C
+  R[Render Farm] --> C
+  C -->|linha certa| B[(Bronze)]
+  C -->|linha errada| Q[(Quarentena)]
+  B --> P[(Prata)] --> U[(Ouro)]
+  U --> S[Site com painéis]
+  U --> W[Power BI]
+```
+
+- **Contratos de dados.** Se a origem muda o formato, a carga para. Se uma linha vem errada, vai para a quarentena com o motivo.
+- **Modelo estrela** com cinco fatos e dez dimensões. Data e módulo são compartilhadas entre os sistemas.
+- **Histórico de verdade.** Quando uma categoria muda, o passado continua certo (SCD tipo 2).
+- **Captura de mudanças.** O Render Farm só guarda a situação atual de cada tarefa. Um gatilho registra cada mudança, e assim as tentativas perdidas aparecem.
+- **Dicionário de métricas.** Cada número tem uma definição só, usada pelos painéis e pelo Power BI.
+- **LGPD.** Catálogo com sensibilidade e prazo de cada campo, e um comando que esquece uma pessoa em todas as camadas.
+
+## O que os testes garantem
+
+- Nenhum erro contado pelo Monitor se perde no caminho.
+- Carregar aos poucos dá o mesmo resultado que carregar tudo, linha por linha.
+- O total de cada painel bate com o fato.
+- Rodar a carga duas vezes não repete nada.
+
+São 85 testes do modelo e 9 da carga. Com um milhão de erros e 1,8 milhão de linhas, os mesmos testes do modelo passam: a carga leva 3,5 segundos, e a montagem com os testes leva 9,7, numa máquina de dois núcleos.
+
+## Rodar
+
+Precisa de Python 3.12 e Node 22.
+
+```bash
+pip install -r requirements.txt && npm install
+./montar.sh
+python3 -m http.server -d _site
+```
+
+Para testar com um milhão de erros, rode `ESCALA=70 npm run simular`. Leva alguns minutos e ocupa meio gigabyte.
+
+## Onde está cada coisa
+
+| Pasta | O que tem |
+| --- | --- |
+| [`contratos/`](contratos) | O combinado com cada origem: campos, regras, sensibilidade e prazo |
+| [`fontes/`](fontes) | A extração de cada sistema e o cenário simulado |
+| [`armazem/`](armazem) | A carga, a quarentena e os prazos |
+| [`transformacao/`](transformacao) | O projeto dbt |
+| [`painel/`](painel) | O dicionário de métricas e o site |
+| [`powerbi/`](powerbi) | O pacote para montar no Power BI |
+| [`docs/decisoes/`](docs/decisoes) | Por que cada escolha foi feita e o que ela custa |
+| [`docs/governanca.md`](docs/governanca.md) | Governança e LGPD |

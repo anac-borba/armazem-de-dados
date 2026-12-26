@@ -1,0 +1,41 @@
+fonte: corpora
+sistema: Corpora
+repositorio: https://github.com/anac-borba/corpora
+dona: Ana Clara Alcântara
+atualizacao: uma vez por dia
+tabelas:
+  uso:
+    descricao: Perguntas, guias abertos e avaliações. O texto da pergunta nunca sai da origem, porque pode ter dado de cliente.
+    grao: uma ação de uso
+    chave: [tipo, ocorrido_em, pergunta_marca, guia_id]
+    guarda: 12 meses
+    campos:
+      tipo: {tipo: VARCHAR, obrigatorio: true, descricao: "pergunta, abertura ou avaliacao"}
+      ocorrido_em: {tipo: TIMESTAMPTZ, obrigatorio: true, descricao: Quando aconteceu}
+      pergunta_marca: {tipo: VARCHAR, sensibilidade: pseudônimo, descricao: Marca da pergunta; perguntas iguais têm a mesma marca}
+      confianca: {tipo: DOUBLE, descricao: Confiança da busca de 0 a 1}
+      guia_id: {tipo: VARCHAR, descricao: Guia que a busca pôs em primeiro lugar}
+      modulo: {tipo: VARCHAR, descricao: Parte do sistema a que o guia pertence}
+      avaliacao: {tipo: INTEGER, descricao: 1 quando ajudou e -1 quando não ajudou}
+    regras:
+      ação desconhecida: "tipo IN ('pergunta', 'abertura', 'avaliacao')"
+      confiança fora de 0 a 1: "confianca IS NULL OR confianca BETWEEN 0 AND 1"
+      avaliação sem nota: "tipo <> 'avaliacao' OR avaliacao IN (1, -1)"
+  guias:
+    descricao: Guias da base de conhecimento.
+    grao: um guia
+    chave: [guia_id]
+    guarda: enquanto o guia existir
+    campos:
+      guia_id: {tipo: VARCHAR, obrigatorio: true, descricao: Identificador do guia}
+      titulo: {tipo: VARCHAR, obrigatorio: true, descricao: Título}
+      modulo: {tipo: VARCHAR, obrigatorio: true, descricao: Parte do sistema}
+      atualizado_em: {tipo: DATE, descricao: Última revisão}
+  modulos:
+    descricao: Partes do sistema, com os mesmos nomes que o Monitor usa.
+    grao: um módulo
+    chave: [modulo]
+    guarda: permanente
+    campos:
+      modulo: {tipo: VARCHAR, obrigatorio: true, descricao: Código}
+      nome: {tipo: VARCHAR, obrigatorio: true, descricao: Nome para mostrar}

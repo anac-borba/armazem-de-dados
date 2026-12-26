@@ -1,0 +1,8 @@
+armazem:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('ARMAZEM', '../dados/armazem.duckdb') }}"
+      threads: 2
+      settings: {TimeZone: UTC}

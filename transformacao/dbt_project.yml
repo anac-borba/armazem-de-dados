@@ -1,0 +1,17 @@
+name: armazem
+version: "1.0.0"
+config-version: 2
+profile: armazem
+model-paths: [models]
+macro-paths: [macros]
+test-paths: [tests]
+flags:
+  send_anonymous_usage_stats: false
+models:
+  armazem:
+    prata: {+schema: prata, +materialized: table}
+    ouro:
+      +schema: ouro
+      +materialized: table
+      +contract: {enforced: true}
+    painel: {+schema: painel, +materialized: table}

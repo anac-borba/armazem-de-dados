@@ -1,0 +1,308 @@
+"""Monta o site de BI a partir do armazém: páginas estáticas, sem servidor."""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import unicodedata
+from datetime import date, timedelta
+from html import escape
+from pathlib import Path
+
+import duckdb
+import yaml
+
+from armazem.contratos import RAIZ, ler
+from painel.graficos import barras, colunas, dia, linha, mes, numero, tabela
+from painel.medidor import Medidor
+
+AQUI, SAIDA = Path(__file__).parent, RAIZ / "_site"
+MES_INTEIRO = "Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro".split()
+REPO = "https://github.com/anac-borba/armazem-de-dados"
+MENU = [("", "Conclusões"), ("saude", "Saúde dos sites"), ("atendimento", "Atendimento"), ("financas", "Finanças"), ("operacao", "Operação"), ("metricas", "Métricas"), ("catalogo", "Catálogo"), ("arquitetura", "Arquitetura")]
+AVISO = "<p class=aviso>Os números são simulados. Os dados saem do código de verdade dos meus projetos, rodando um cenário inventado de julho a dezembro de 2026.</p>"
+
+
+def apelido(t: str) -> str:
+    return re.sub(r"[^a-z0-9.]+", "-", unicodedata.normalize("NFD", t).encode("ascii", "ignore").decode().lower()).strip("-")
+
+
+class Site:
+    def __init__(self, db: duckdb.DuckDBPyConnection):
+        self.db, self.m = db, Medidor(db)
+        self.fim: date = db.execute("SELECT max(data_id) FROM ouro.fato_ocorrencia").fetchone()[0]
+        self.inicio = self.fim - timedelta(days=29)
+        self.comeco: date = db.execute("SELECT min(data_id) FROM ouro.fato_ocorrencia").fetchone()[0]
+
+    def linhas(self, sql: str, *v) -> list[dict]:
+        r = self.db.execute(sql, v)
+        nomes = [c[0] for c in r.description]
+        return [dict(zip(nomes, x, strict=True)) for x in r.fetchall()]
+
+    def f(self, nome: str):
+        m = self.m.metricas[nome]
+        return lambda v, casas=m.get("casas", 0): numero(v, casas, m.get("unidade", ""))
+
+    def pagina(self, caminho: str, titulo: str, corpo: str, resumo: str, trilha: list[tuple[str, str]] = ()) -> None:
+        pasta = SAIDA / caminho
+        pasta.mkdir(parents=True, exist_ok=True)
+        raiz = "../" * len(Path(caminho).parts) or "./"
+        secao = caminho.split("/")[0]
+        menu = "".join(f'<a href="{raiz}{c + "/" if c else ""}"{" aria-current=page" if c == secao else ""}>{n}</a>' for c, n in MENU)
+        migalhas = f'<nav class=trilha aria-label="Você está em">{" / ".join(f"<a href={raiz}{c}/>{escape(n)}</a>" for c, n in trilha)} / {escape(titulo)}</nav>' if trilha else ""
+        (pasta / "index.html").write_text(f"""<!doctype html>
+<html lang=pt-BR><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<meta http-equiv=Content-Security-Policy content="default-src 'none';style-src 'self' 'unsafe-inline';script-src 'self';font-src 'self';img-src 'self' data:;base-uri 'none';form-action 'none'">
+<title>{escape(titulo)} · Armazém de Dados</title><meta name=description content="{escape(resumo)}"><meta name=color-scheme content="dark light">
+<link rel=icon href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e8772e' d='M4 18h6v10H4zM13 10h6v18h-6zM22 4h6v24h-6z'/%3E%3C/svg%3E">
+<link rel=stylesheet href="{raiz}estilo.css"><script defer src="{raiz}dicas.js"></script></head>
+<body><a class=pular href=#conteudo>Pular para o conteúdo</a><header><strong><a href="{raiz}">Armazém de Dados</a></strong><nav aria-label=Páginas>{menu}</nav></header>
+<main id=conteudo>{migalhas}{corpo}</main>
+<footer>Feito por <a href="https://anac-borba.github.io">Ana Clara Alcântara</a>. O código, os testes e as decisões estão no <a href="{REPO}">GitHub</a>.</footer></body></html>
+""")
+
+    def cartao(self, nome: str, raiz: str, inicio: date | None = None, fim: date | None = None, **filtros) -> str:
+        m = self.m.metricas[nome]
+        agora, antes = self.m.comparar(nome, inicio or self.inicio, fim or self.fim, **filtros)
+        f = self.f(nome)
+        if antes is None or agora is None or (antes == 0 and agora == 0):
+            mudou, tom = "sem período anterior para comparar", ""
+        elif abs(agora - antes) <= 0.05 * antes:
+            mudou, tom = f"Ficou parecido: antes era {f(antes)}", ""
+        else:
+            subiu = agora > antes
+            tom = "" if m["bom"] == "nenhum" else "bom" if subiu == (m["bom"] == "mais") else "ruim"
+            rotulo = {"bom": "Melhorou", "ruim": "Piorou", "": "Subiu" if subiu else "Caiu"}[tom]
+            mudou = f"{rotulo}: antes era {f(antes)}"
+        return f'<div><dt><a href="{raiz}metricas/#{nome}">{m["nome"]}</a></dt><dd class=v>{f(agora)}</dd><dd class="mudou {tom}">{mudou}</dd></div>'
+
+    def cartoes(self, nomes: list[str], raiz: str, **k) -> str:
+        return "<dl class=cartoes>" + "".join(self.cartao(n, raiz, **k) for n in nomes) + "</dl>"
+
+    def saude(self) -> None:
+        f = self.f("erros")
+        versoes = self.linhas("SELECT * FROM painel.pnl_versao ORDER BY projeto_id, ordem")
+        projetos = {v["projeto"]: v["projeto_id"] for v in versoes}
+        por_projeto = self.m.por("erros", "projeto", self.inicio, self.fim)
+        atuais = [v for v in versoes if v["atual"]]
+        lenta = self.linhas("SELECT p.nome, round(median(c.horas_ate_resolver) / 24, 1) AS dias, count(*) AS n FROM ouro.fato_ciclo_erro c JOIN ouro.dim_projeto p USING (projeto_id) WHERE c.resolvido_em IS NOT NULL GROUP BY 1 ORDER BY 2 DESC")
+        corpo = f"""<h1>Saúde dos sites</h1><p class=abre>Últimos 30 dias, de {dia(self.inicio)} a {dia(self.fim)}, comparados com os 30 anteriores.</p>{AVISO}
+{self.cartoes(["erros", "pessoas_afetadas", "dias_ate_resolver", "erros_abertos"], "../")}
+<section><h2>Erros por dia</h2><p>Os picos são versões que foram ao ar com um defeito grave.</p>{linha("Erros por dia", self.m.por_dia("erros", self.comeco, self.fim), f)}</section>
+<div class=dupla><section><h2>Qual site quebra mais</h2><p>Clique no site para ver as versões dele.</p>{barras(por_projeto, f, {por_projeto[0][0]}, {n: apelido(n) + "/" for n in projetos})}</section>
+<section><h2>Quanto demora para resolver</h2><p>Mediana em dias, desde julho.</p>{barras([(x["nome"], x["dias"]) for x in lenta], lambda v: numero(v, 1), {lenta[0]["nome"]})}</section></div>
+<section><h2>A última versão melhorou ou piorou</h2><p>Compara os erros por dia nos sete primeiros dias de cada versão com os sete primeiros da anterior. Assim a versão nova não parece melhor só porque está há menos tempo no ar.</p>
+{tabela(["Site", "Versão no ar", "Erros por dia", "Versão anterior", "Resultado"], [[f'<a href="{apelido(v["projeto"])}/">{v["projeto"]}</a>', v["versao"], numero(v["erros_por_dia"], 1), numero(v["antes"], 1), self.veredito(v)] for v in atuais], True)}</section>"""
+        self.pagina("saude", "Saúde dos sites", corpo, "Qual site quebra mais, se a última versão melhorou ou piorou e quanto demora para resolver.")
+        for nome, pid in projetos.items():
+            self.projeto(nome, pid, [v for v in versoes if v["projeto_id"] == pid])
+
+    def veredito(self, v: dict) -> str:
+        if v["antes"] is None:
+            return "Primeira versão"
+        razao = (v["erros_por_dia"] + 1) / (v["antes"] + 1)
+        if 0.85 <= razao <= 1.18:
+            return "Ficou parecido"
+        return "<span class='mudou ruim'>Piorou</span>" if razao > 1 else "<span class='mudou bom'>Melhorou</span>"
+
+    def projeto(self, nome: str, pid: int, versoes: list[dict]) -> None:
+        base, f = f"saude/{apelido(nome)}", self.f("erros")
+        pior = max(versoes, key=lambda v: v["erros_por_dia"])
+        cols = [(v["versao"], v["erros_por_dia"], f"Versão {v['versao']}, de {dia(v['publicada'])}\n{numero(v['erros_por_dia'], 1)} erros por dia") for v in versoes]
+        sistemas = self.m.por("erros", "sistema", self.inicio, self.fim, projeto_id=pid)
+        modulos = self.m.por("erros", "modulo", self.inicio, self.fim, projeto_id=pid)
+        corpo = f"""<h1>{escape(nome)}</h1>{self.cartoes(["erros", "pessoas_afetadas", "erros_abertos"], "../../", projeto_id=pid)}
+<section><h2>Erros por dia, por versão</h2><p>Sete primeiros dias de cada uma. A pior foi a {pior["versao"]}. Clique em uma versão para ver os erros dela.</p>
+{colunas("Erros por dia", cols, lambda v: numero(v), {pior["versao"]}, links={v["versao"]: v["versao"] + "/" for v in versoes})}
+{tabela(["Versão", "No ar desde", "Erros por dia", "Comparada com a anterior"], [[f'<a href="{v["versao"]}/">{v["versao"]}</a>', dia(v["publicada"]), numero(v["erros_por_dia"], 1), self.veredito(v)] for v in reversed(versoes)])}</section>
+<section><h2>Erros por dia desde julho</h2><p>As linhas tracejadas marcam cada versão nova.</p>{linha("Erros por dia", self.m.por_dia("erros", self.comeco, self.fim, projeto_id=pid), f, [(v["publicada"], v["versao"]) for v in versoes])}</section>
+<div class=dupla><section><h2>Em que parte do sistema</h2><p>Últimos 30 dias.</p>{barras(modulos, f)}</section><section><h2>Em que aparelho</h2><p>Últimos 30 dias.</p>{barras(sistemas, f)}</section></div>"""
+        self.pagina(base, nome, corpo, f"Erros de {nome} por versão, módulo e aparelho.", [("saude", "Saúde dos sites")])
+        for v in versoes:
+            self.versao(nome, pid, v, base)
+
+    def versao(self, nome: str, pid: int, v: dict, base: str) -> None:
+        erros = self.linhas(
+            """SELECT e.tipo, e.mensagem, m.nome AS modulo, e.situacao, e.primeira_versao = v.versao AS nasceu, count(*) AS n, count(DISTINCT o.pessoa) AS pessoas
+            FROM ouro.fato_ocorrencia o JOIN ouro.dim_versao v USING (versao_id) JOIN ouro.dim_erro e ON e.erro_id = o.erro_id JOIN ouro.dim_modulo m ON m.modulo_id = o.modulo_id
+            WHERE v.projeto_id = ? AND v.versao = ? GROUP BY ALL ORDER BY n DESC""", pid, v["versao"])
+        novos = sum(e["nasceu"] for e in erros)
+        total = sum(e["n"] for e in erros)
+        corpo = f"""<h1>{escape(nome)} {v["versao"]}</h1><p class=abre>Foi ao ar em {dia(v["publicada"])}. Teve {numero(total)} {"erro" if total == 1 else "erros"} de {len(erros)} {"tipo" if len(erros) == 1 else "tipos"} e {f"{novos} {'nasceu' if novos == 1 else 'nasceram'} nela" if novos else "nenhum nasceu nela"}.</p>
+<section><h2>Erros desta versão</h2>{tabela(["Erro", "Parte do sistema", "Vezes", "Pessoas", "Apareceu", "Hoje"], [[f"<code>{escape(e['tipo'])}</code><br>{escape(e['mensagem'])}", e["modulo"], numero(e["n"]), numero(e["pessoas"]), "nesta versão" if e["nasceu"] else "antes", e["situacao"]] for e in erros], True)}</section>"""
+        self.pagina(f"{base}/{v['versao']}", v["versao"], corpo, f"Erros da versão {v['versao']} de {nome}.", [("saude", "Saúde dos sites"), (base, nome)])
+
+    def guias(self) -> list[dict]:
+        return self.linhas(
+            """WITH p AS (SELECT guia_id, count(*) AS perguntas, avg(confianca) AS confianca FROM ouro.fato_uso_guia WHERE tipo = 'pergunta' GROUP BY 1),
+            a AS (SELECT guia_id, count(*) AS notas, 100.0 * avg(CASE WHEN avaliacao = 1 THEN 1 ELSE 0 END) AS ajudou FROM ouro.fato_uso_guia WHERE tipo = 'avaliacao' GROUP BY 1)
+            SELECT g.guia_id, g.titulo, m.nome AS modulo, p.*, a.* FROM ouro.dim_guia g JOIN ouro.dim_modulo m USING (modulo_id) JOIN p USING (guia_id) JOIN a USING (guia_id) WHERE notas >= 20 AND g.guia_id <> 'sem_guia' ORDER BY ajudou""")
+
+    def atendimento(self) -> None:
+        f, guias = self.f("perguntas"), self.guias()
+        pct = lambda v: numero(v, 0, "%")
+        modulos = self.m.por("perguntas", "modulo", self.inicio, self.fim)
+        sem = [x for x in self.m.por("perguntas_sem_guia", "modulo", self.comeco, self.fim) if x[0] != "Sem módulo"]
+        crises = self.linhas("SELECT * FROM painel.pnl_efeito_versao WHERE dias > 1 ORDER BY perguntas_a_mais DESC")
+        maior = crises[0]
+        serie = self.linhas("SELECT data_id, erros, perguntas FROM painel.pnl_modulo_dia WHERE modulo_id = ? AND data_id BETWEEN ? AND ? ORDER BY 1", maior["modulo_id"], maior["de"] - timedelta(days=14), maior["ate"] + timedelta(days=14))
+        corpo = f"""<h1>Qualidade do atendimento</h1><p class=abre>Últimos 30 dias, de {dia(self.inicio)} a {dia(self.fim)}, comparados com os 30 anteriores.</p>{AVISO}
+{self.cartoes(["perguntas", "respostas_que_ajudaram", "perguntas_sem_guia"], "../")}
+<div class=dupla><section><h2>Áreas com mais dúvidas</h2>{barras(modulos, f, {modulos[0][0]})}</section>
+<section><h2>Onde falta guia</h2><p>Parte das perguntas de cada área que a busca não soube responder, desde julho.</p>{barras(sem, pct, {sem[0][0]}, cheio=100)}</section></div>
+<div class=dupla><section><h2>Guias que mais resolvem</h2>{barras([(g["titulo"], g["ajudou"]) for g in guias[::-1][:6]], pct, cheio=100)}</section>
+<section><h2>Guias para reescrever primeiro</h2><p>Os que menos ajudaram quem avaliou.</p>{barras([(g["titulo"], g["ajudou"]) for g in guias[:6]], pct, {g["titulo"] for g in guias[:6]}, cheio=100)}</section></div>
+<section>{tabela(["Guia", "Área", "Perguntas", "Avaliações", "Ajudaram"], [[escape(g["titulo"]), g["modulo"], f(g["perguntas"]), f(g["notas"]), pct(g["ajudou"])] for g in guias])}</section>
+<section><h2>Quando o site quebra, o suporte sente</h2><p>Este gráfico só existe porque o Monitor de Erros e o Corpora usam os mesmos nomes para as partes do sistema. Em {maior["modulo"]}, de {dia(maior["de"])} a {dia(maior["ate"])}, foram {f(maior["erros"])} erros e chegaram {f(maior["perguntas_a_mais"])} perguntas a mais do que o normal.</p>
+<h3>Erros por dia em {maior["modulo"]}</h3>{linha("Erros por dia", [(x["data_id"], x["erros"]) for x in serie], f, cor="b", alto=170)}
+<h3>Perguntas por dia em {maior["modulo"]}</h3>{linha("Perguntas por dia", [(x["data_id"], x["perguntas"]) for x in serie], f, alto=170)}
+{tabela(["Parte do sistema", "Dias", "Erros", "Perguntas", "Perguntas além do normal"], [[c["modulo"], f"{dia(c['de'])} a {dia(c['ate'])}", f(c["erros"]), f(c["perguntas"]), f(c["perguntas_a_mais"])] for c in crises], True)}
+<p class=aviso>No cenário simulado eu mesma liguei os dois: cada erro gera, em média, 0,09 pergunta. O painel mostra que o armazém consegue enxergar essa ligação, e não que ela tenha sido descoberta em dados reais.</p></section>"""
+        self.pagina("atendimento", "Atendimento", corpo, "Áreas com mais dúvidas, onde falta guia e quais guias resolvem mais.")
+
+    def fora_do_padrao(self, m: str) -> list[dict]:
+        return self.linhas("SELECT *, gasto - media_tres_meses AS a_mais FROM painel.pnl_gasto_mes WHERE ano_mes = ? AND abs(gasto - media_tres_meses) > 40 AND abs(gasto - media_tres_meses) > 0.25 * media_tres_meses ORDER BY abs(gasto - media_tres_meses) DESC", m)
+
+    def previsao(self) -> tuple[list[dict], dict, float]:
+        p = self.linhas("SELECT * FROM painel.pnl_previsao_mes ORDER BY ano_mes")
+        fechados = [x for x in p if x["fechou"] is not None]
+        return p, p[-1], sum(abs(float(x["fechou"]) - x["previsto"]) / float(x["fechou"]) for x in fechados) / len(fechados) * 100
+
+    def financas(self) -> None:
+        real = lambda v, casas=0: numero(float(v), casas, "R$")
+        previsoes, atual, erro = self.previsao()
+        este = atual["ano_mes"]
+        gastos = self.linhas("SELECT * FROM painel.pnl_gasto_mes WHERE ano_mes = ? AND gasto > 0 ORDER BY gasto DESC", este)
+        fora, ultimo = self.fora_do_padrao(este), [x for x in previsoes if x["fechou"] is not None][-1]
+        corrigidos = self.linhas("""SELECT e.nome, a.categoria AS antes, e.categoria AS agora, e.vale_de FROM ouro.dim_estabelecimento e JOIN ouro.dim_estabelecimento a ON a.estabelecimento = e.estabelecimento AND a.vale_ate = e.vale_de""")
+        curto = lambda v: numero(v)
+        itens = [(mes(x["ano_mes"]), float(x["fechou"] or x["gasto_ate_o_dia"]), f"{mes(x['ano_mes'])}\n{'fechou em ' + real(x['fechou']) if x['fechou'] else 'até o dia ' + str(x['dia']) + ': ' + real(x['gasto_ate_o_dia'])}\nprevisto {real(x['previsto'])}") for x in previsoes]
+        frase = lambda x: f"{x['categoria']}: {real(x['gasto'])} contra uma média de {real(x['media_tres_meses'])}"
+        corpo = f"""<h1>Para onde vai o dinheiro</h1><p class=abre>{MES_INTEIRO[int(este[5:]) - 1]} até o dia {atual["dia"]}, com os dados fictícios da demonstração do Cora.</p><p class=aviso>Nenhum dado bancário de verdade entra neste armazém.</p>
+<dl class=cartoes><div><dt><a href="../metricas/#gasto">Gasto até agora</a></dt><dd class=v>{real(atual["gasto_ate_o_dia"])}</dd><dd class=mudou>{mes(ultimo["ano_mes"]).split()[0]} tinha {real(ultimo["gasto_ate_o_dia"])} no mesmo dia</dd></div>
+<div><dt>Deve fechar em</dt><dd class=v>{real(atual["previsto"])}</dd><dd class=mudou>{mes(ultimo["ano_mes"]).split()[0]} fechou em {real(ultimo["fechou"])}</dd></div>
+<div><dt>Erro da previsão</dt><dd class=v>{numero(erro, 1, "%")}</dd><dd class=mudou>média de {len(previsoes) - 1} meses já fechados</dd></div></dl>
+<div class=dupla><section><h2>Por categoria</h2>{barras([(x["categoria"], float(x["gasto"])) for x in gastos], real, {gastos[0]["categoria"]})}</section>
+<section><h2>O que saiu do padrão</h2><p>Categorias que ficaram mais de 25% e mais de R$ 40 longe da média dos três meses anteriores.</p>{"<ul>" + "".join(f"<li>{frase(x)}</li>" for x in fora) + "</ul>" if fora else "<p>Nada fugiu do normal neste mês.</p>"}</section></div>
+<section><h2>Como o mês deve fechar</h2><p>A previsão soma o que já saiu com o que costuma sair do dia {atual["dia"]} até o fim, pela média dos três meses anteriores. Para saber se ela presta, o armazém refaz a conta nos meses que já fecharam.</p>
+{colunas("Gasto do mês", itens, curto, {mes(este)}, {mes(x["ano_mes"]): x["previsto"] for x in previsoes}, f"previsto no dia {atual['dia']}")}
+{tabela(["Mês", f"Previsto no dia {atual['dia']}", "Fechou em", "Diferença"], [[mes(x["ano_mes"]), real(x["previsto"], 2), real(x["fechou"], 2) if x["fechou"] else "em aberto", real(float(x["fechou"]) - x["previsto"], 2) if x["fechou"] else ""] for x in previsoes])}</section>
+<section><h2>Quando a categoria muda, o passado não muda</h2><p>Se um estabelecimento troca de categoria, o armazém guarda as duas, cada uma com o período em que valeu. O relatório de um mês antigo continua dando o mesmo resultado.</p>
+{tabela(["Estabelecimento", "Era", "Passou a ser", "Desde"], [[escape(x["nome"]), x["antes"], x["agora"], dia(x["vale_de"])] for x in corrigidos], True)}</section>"""
+        self.pagina("financas", "Finanças", corpo, "Para onde vai o dinheiro, o que saiu do padrão e como o mês deve fechar.")
+
+    def operacao(self) -> None:
+        f, pct = self.f("quadros_por_hora"), lambda v: numero(v, 1, "%")
+        rende = self.m.por("quadros_por_hora", "maquina", self.inicio, self.fim)
+        perde = self.m.por("tempo_perdido", "maquina", self.comeco, self.fim)
+        semanas = self.linhas("""SELECT d.semana, 100.0 * coalesce(sum(segundos) FILTER (WHERE resultado = 'falhou'), 0) / sum(segundos) AS perdido FROM ouro.fato_tentativa t JOIN ouro.dim_data d USING (data_id) JOIN ouro.dim_maquina m USING (maquina_id) WHERE m.maquina = ? GROUP BY 1 ORDER BY 1""", perde[0][0])
+        motivos = self.linhas("SELECT motivo, sum(segundos) / 3600 AS horas FROM ouro.fato_tentativa WHERE resultado = 'falhou' GROUP BY 1 ORDER BY 2 DESC")
+        horas = sum(x["horas"] for x in motivos)
+        corpo = f"""<h1>Operação do Render Farm</h1><p class=abre>Últimos 30 dias, de {dia(self.inicio)} a {dia(self.fim)}, comparados com os 30 anteriores.</p>{AVISO}
+{self.cartoes(["quadros_prontos", "quadros_por_hora", "tempo_perdido"], "../")}
+<div class=dupla><section><h2>Qual máquina rende mais</h2><p>Quadros por hora, nos últimos 30 dias.</p>{barras(rende, f, {rende[0][0]})}</section>
+<section><h2>Quem mais perde tempo</h2><p>Parte do tempo gasta em falhas, desde julho.</p>{barras(perde, pct, {perde[0][0]})}</section></div>
+<section><h2>Tempo perdido da {perde[0][0]}, por semana</h2><p>O período ruim aparece inteiro, do começo ao conserto.</p>{linha("Tempo perdido por semana", [(x["semana"], x["perdido"]) for x in semanas], lambda v: numero(v, 0, "%"), cor="b")}</section>
+<section><h2>Por que as tentativas falham</h2><p>Foram {numero(horas, 1)} horas de máquina perdidas desde julho.</p>{barras([(x["motivo"], x["horas"]) for x in motivos], lambda v: numero(v, 1) + " h")}</section>"""
+        self.pagina("operacao", "Operação", corpo, "Qual máquina rende mais e quanto tempo se perde com falhas.")
+
+    def conclusoes(self) -> None:
+        por = self.m.por("erros", "projeto", self.inicio, self.fim)
+        total = sum(v for _, v in por)
+        crises = self.linhas("SELECT * FROM painel.pnl_efeito_versao WHERE dias > 1")
+        guias, (_, atual, erro) = self.guias(), self.previsao()
+        perde = self.m.por("tempo_perdido", "maquina", self.comeco, self.fim)
+        rende = self.m.por("quadros_por_hora", "maquina", self.inicio, self.fim)
+        a_mais, dias = sum(c["perguntas_a_mais"] for c in crises), sum(c["dias"] for c in crises)
+        itens = [
+            ("Versão com defeito grave enche o suporte", f"Foram {len(crises)} versões assim no semestre. Nos {dias} dias em que ficaram no ar, chegaram {numero(a_mais)} perguntas a mais do que o normal. O Monitor avisa na primeira ocorrência, então o suporte pode saber da falha no mesmo dia.", "atendimento/", "Ver o atendimento"),
+            (f"{por[0][0]} é o site que mais quebra", f"Dos {numero(total)} erros dos últimos 30 dias, {numero(100 * por[0][1] / total)}% foram nele. É por onde eu começaria.", "saude/", "Ver a saúde dos sites"),
+            ("Alguns guias precisam ser reescritos", f"“{escape(guias[0]['titulo'])}” e “{escape(guias[1]['titulo'])}” recebem muita pergunta e quase não ajudam: {numero(guias[0]['ajudou'])}% e {numero(guias[1]['ajudou'])}% de avaliações boas.", "atendimento/", "Ver os guias"),
+            (f"A {perde[0][0]} é a máquina para olhar", f"Ela perdeu {numero(perde[0][1], 1, '%')} do tempo com falhas, contra {numero(perde[-1][1], 1, '%')} da {perde[-1][0]}. A que mais rende é a {rende[0][0]}, com {numero(rende[0][1])} quadros por hora.", "operacao/", "Ver a operação"),
+            (f"O mês deve fechar perto de {numero(atual['previsto'], 0, 'R$')}", f"A mesma conta, refeita nos meses que já fecharam, errou {numero(erro, 1, '%')} em média.", "financas/", "Ver as finanças"),
+        ]
+        corpo = f"""<h1>Quatro sistemas, um armazém</h1><p class=abre>Juntei os dados do Monitor de Erros, do Corpora, do Cora e do Render Farm num só lugar, para responder perguntas que nenhum deles responde sozinho. Estas são as conclusões até {dia(self.fim)}.</p>{AVISO}
+<ol class=conclusoes>{"".join(f'<li><h2>{t}</h2><div><p>{x}</p><p><a href="{c}">{r}</a></p></div></li>' for t, x, c, r in itens)}</ol>"""
+        self.pagina("", "Conclusões", corpo, "Data warehouse e BI dos projetos de Ana Clara Alcântara: três camadas, modelo estrela, contratos de dados e painéis.")
+
+    def metricas(self) -> None:
+        nomes = dict(MENU)
+        corpo = "<h1>Dicionário de métricas</h1><p class=abre>Cada número tem uma definição só. Os painéis e as medidas do Power BI saem deste dicionário, então o mesmo nome nunca mostra dois valores.</p>"
+        for chave, m in self.m.metricas.items():
+            corpo += f"""<section class=metrica id={chave} style=margin:0><h2>{m["nome"]}</h2><p>{m["definicao"]}</p><p class=mudou>Usada em <a href="../{m["painel"]}/">{nomes[m["painel"]]}</a>. {dict(mais="Quanto maior, melhor.", menos="Quanto menor, melhor.", nenhum="Subir ou cair não é bom nem ruim por si só.")[m["bom"]]}</p>
+<details><summary>Ver a conta</summary><pre><code>{escape(f"SELECT {m['sql']}{chr(10)}FROM ouro.{m['tabela']}" + (chr(10) + "WHERE " + (m.get("onde") or m.get("retrato")) if m.get("onde") or m.get("retrato") else ""))}</code></pre><pre><code>{escape(m["dax"])}</code></pre></details></section>"""
+        self.pagina("metricas", "Métricas", corpo, "Definição única de cada número usado nos painéis.")
+
+    def catalogo(self) -> None:
+        contratos, _ = ler()
+        corpo = "<h1>Catálogo de dados</h1><p class=abre>O que é cada campo, de onde vem, quem pode ver e por quanto tempo fica guardado.</p>"
+        corpo += """<section><h2>Dados pessoais</h2><p>O que identifica alguém não sai do sistema de origem. O texto das perguntas do Corpora, a chave de acesso do Monitor e a pilha de cada erro ficam lá. Aqui entram só marcas no lugar do nome, para contar pessoas, e elas também têm prazo.</p>"""
+        sens = [[f"{c['sistema']}", f"<code>{n}.{campo}</code>", d["sensibilidade"], escape(d["descricao"])] for c in contratos for n, t in c["tabelas"].items() for campo, d in t["campos"].items() if d.get("sensibilidade")]
+        corpo += tabela(["Sistema", "Campo", "Cuidado", "O que é"], sens, True) + f'<p>As regras completas estão em <a href="{REPO}/blob/main/docs/governanca.md">governança e LGPD</a>.</p></section>'
+        corpo += "<section><h2>Origem</h2><p>Cada tabela tem um contrato. Se a origem mudar o formato sem avisar, a carga para. Se uma linha vier errada, ela vai para a quarentena e o resto segue.</p>"
+        for c in contratos:
+            corpo += f"<h3 style=margin-top:28px>{c['sistema']}</h3><p>Atualiza {c['atualizacao']}.</p>"
+            for n, t in c["tabelas"].items():
+                corpo += f"<details><summary><code>{n}</code> {escape(t['descricao'])}</summary><p style=margin-top:10px>Uma linha é {t['grao']}. Fica guardada por {t['guarda']}.</p>".replace("guardada por enquanto", "guardada enquanto").replace("guardada por permanente", "guardada para sempre")
+                corpo += tabela(["Campo", "Tipo", "Obrigatório", "O que é"], [[f"<code>{campo}</code>", d["tipo"].lower(), "sim" if d.get("obrigatorio") else "não", escape(d["descricao"])] for campo, d in t["campos"].items()], True) + "</details>"
+        corpo += "</section><section><h2>Tabelas prontas</h2><p>As que os painéis e o Power BI usam.</p>"
+        for t in yaml.safe_load((RAIZ / "transformacao/models/ouro/ouro.yml").read_text())["models"]:
+            n = self.db.execute(f"SELECT count(*) FROM ouro.{t['name']}").fetchone()[0]
+            corpo += f"<details><summary><code>{t['name']}</code> {escape(t['description'])}</summary><p style=margin-top:10px>{numero(n)} linhas.</p>" + tabela(["Campo", "Tipo", "O que é"], [[f"<code>{c['name']}</code>", c["data_type"].lower(), escape(c["description"])] for c in t["columns"]], True) + "</details>"
+        self.pagina("catalogo", "Catálogo", corpo + "</section>", "Catálogo de dados: significado, origem, sensibilidade e prazo de cada campo.")
+
+    def arquitetura(self) -> None:
+        q = self.linhas("SELECT l.fonte, l.tabela, sum(l.linhas) AS linhas, sum(l.recusadas) AS recusadas, count(*) AS lotes FROM bronze._lotes l GROUP BY 1, 2 ORDER BY 1, 3 DESC")
+        motivos = self.linhas("SELECT motivo, count(*) AS n FROM bronze.quarentena GROUP BY 1 ORDER BY 2 DESC")
+        testes = json.loads((RAIZ / "transformacao/target/run_results.json").read_text())["results"]
+        passou = sum(r["status"] == "pass" for r in testes)
+        assert passou, "rode dbt build antes de montar o site"
+        corpo = f"""<h1>Arquitetura</h1><p class=abre>O dado chega bruto, é limpo e depois vira tabela pronta para pergunta. Cada camada só lê a anterior.</p>
+<section><h2>Caminho do dado</h2><div class=largo>{CAMINHO}</div></section>
+<section><h2>Modelo estrela</h2><p>Os fatos guardam o que aconteceu e as dimensões guardam com quem, onde e quando. Data e módulo são compartilhadas, e é isso que deixa comparar os sistemas.</p><div class=largo>{ESTRELA}</div></section>
+<section><h2>Qualidade</h2><p>Na última montagem, os {passou} testes do modelo passaram. Entre outras coisas, eles conferem se nenhum erro contado pelo Monitor se perdeu no caminho e se o total de cada painel bate com o fato.</p>
+{tabela(["Origem", "Linhas recebidas", "Em quarentena", "Lotes"], [[f"<code>{x['fonte']}.{x['tabela']}</code>", numero(x["linhas"]), numero(x["recusadas"]), numero(x["lotes"])] for x in q], True)}
+<p style=margin-top:18px>Motivos da quarentena: {", ".join(f"{x['motivo']} ({x['n']})" for x in motivos)}. O cenário simulado põe essas linhas ruins de propósito, para provar que o contrato pega.</p></section>
+<section><h2>No Power BI</h2><p>O mesmo modelo está pronto para o Power BI: tabelas, consultas, ligações, medidas e tema. <a href="../power-bi.zip">Baixar o pacote</a> ou <a href="{REPO}/blob/main/powerbi/README.md">ver como montar</a>.</p></section>
+<section><h2>Por que assim</h2><p>Cada escolha tem um registro com as opções que descartei e o motivo: <a href="{REPO}/tree/main/docs/decisoes">decisões de arquitetura</a>.</p></section>"""
+        self.pagina("arquitetura", "Arquitetura", corpo, "Camadas, modelo estrela e qualidade do armazém de dados.")
+
+
+def caixa(x: int, y: int, larg: int, titulo: str, sub: str = "", forte: bool = False, alto: int = 54) -> str:
+    return f'<g{" class=f" if forte else ""}><rect x={x} y={y} width={larg} height={alto} rx=10 /><text class=t x={x + 14} y={y + (23 if sub else 32)}>{titulo}</text><text class=s x={x + 14} y={y + 41}>{sub}</text></g>'
+
+
+CAMINHO = (
+    '<svg class=desenho viewBox="0 0 960 300" role=img aria-label="Quatro sistemas entram pela camada bronze, passam por prata e ouro e chegam aos painéis e ao Power BI"><path d="M170 37H200V147H226M170 105H200M170 173H200V147M170 241H200V147M380 147H410M564 147H594M748 147H770V71H792M770 147H792M770 147V223H792M303 174V226" />'
+    + "".join(caixa(0, 10 + i * 68, 170, n, s) for i, (n, s) in enumerate([("Monitor de Erros", "de hora em hora"), ("Corpora", "todo dia"), ("Cora (demonstração)", "toda semana"), ("Render Farm", "mudanças do dia")]))
+    + caixa(226, 120, 154, "Bronze", "contrato conferido") + caixa(226, 226, 154, "Quarentena", "linha e motivo") + caixa(410, 120, 154, "Prata", "limpo e sem repetir") + caixa(594, 120, 154, "Ouro", "modelo estrela", True)
+    + caixa(792, 44, 168, "Painéis", "este site") + caixa(792, 120, 168, "Power BI", "arquivos e medidas") + caixa(792, 196, 168, "Catálogo", "campos e prazos") + "</svg>"
+)
+FATOS = [("fato_ocorrencia", ["dim_projeto", "dim_versao", "dim_erro", "dim_navegador"]), ("fato_ciclo_erro", ["dim_erro", "dim_projeto"]), ("fato_uso_guia", ["dim_guia"]), ("fato_transacao", ["dim_estabelecimento"]), ("fato_tentativa", ["dim_maquina", "dim_trabalho"])]
+ESTRELA = '<svg class=desenho viewBox="0 0 960 400" role=img aria-label="Cinco fatos ligados à dimensão de data; três deles ligados também à dimensão de módulo">' + "".join(
+    f'<path d="M470 {37 + i * 78}H500" />{"" if i > 2 else f"<path d=\"M150,115H190V{37 + i * 78}H270\" />"}<path d="M150,271H210V{43 + i * 78}H270" />'
+    + caixa(270, 10 + i * 78, 200, f, {"fato_ocorrencia": "uma ocorrência", "fato_ciclo_erro": "de aberto a resolvido", "fato_uso_guia": "uma pergunta ou nota", "fato_transacao": "uma transação", "fato_tentativa": "uma tentativa"}[f], True)
+    + f'<text x=512 y={42 + i * 78}>{", ".join(ds)}</text>'
+    for i, (f, ds) in enumerate(FATOS)
+) + caixa(0, 88, 150, "dim_modulo", "compartilhada") + caixa(0, 244, 150, "dim_data", "compartilhada") + "</svg>"
+
+
+def construir() -> int:
+    shutil.rmtree(SAIDA, ignore_errors=True)
+    SAIDA.mkdir()
+    shutil.copytree(AQUI / "fontes", SAIDA / "fontes")
+    for a in ("estilo.css", "dicas.js"):
+        shutil.copy(AQUI / a, SAIDA / a)
+    with duckdb.connect(str(RAIZ / "dados/armazem.duckdb"), read_only=True) as db:
+        s = Site(db)
+        for p in (s.conclusoes, s.saude, s.atendimento, s.financas, s.operacao, s.metricas, s.catalogo, s.arquitetura):
+            p()
+    pacote = RAIZ / "dados/powerbi"
+    if pacote.exists():
+        shutil.make_archive(str(SAIDA / "power-bi"), "zip", pacote)
+    return len(list(SAIDA.rglob("index.html")))
+
+
+if __name__ == "__main__":
+    print(f"{construir()} páginas em _site")

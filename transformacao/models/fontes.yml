@@ -1,0 +1,36 @@
+version: 2
+sources:
+- name: bronze
+  schema: bronze
+  tables:
+  - name: cora_transacoes
+    description: Retrato semanal das transações fictícias. Nenhum dado bancário real
+      entra no armazém.
+  - name: cora_estabelecimentos
+    description: Categoria de cada estabelecimento no dia da leitura.
+  - name: corpora_uso
+    description: Perguntas, guias abertos e avaliações. O texto da pergunta nunca
+      sai da origem, porque pode ter dado de cliente.
+  - name: corpora_guias
+    description: Guias da base de conhecimento.
+  - name: corpora_modulos
+    description: Partes do sistema, com os mesmos nomes que o Monitor usa.
+  - name: monitor_erros
+    description: Retrato de cada erro que mudou desde a leitura anterior.
+  - name: monitor_projetos
+    description: Sites acompanhados. A chave de acesso de cada um não sai da origem.
+  - name: monitor_versoes
+    description: Versões publicadas de cada site.
+  - name: render_mudancas_tarefas
+    description: Cada mudança de situação de uma tarefa. A origem só guarda a situação
+      atual, então sem a captura as tentativas perdidas sumiriam.
+  - name: render_trabalhos
+    description: Cenas enviadas para render.
+  - name: render_maquinas
+    description: Máquinas que renderizam.
+  - name: monitor_eventos
+    description: Cada vez que um erro aconteceu na tela de alguém.
+  - name: quarentena
+    description: Linhas que não cumpriram o contrato, com o motivo
+  - name: _lotes
+    description: Lotes já carregados

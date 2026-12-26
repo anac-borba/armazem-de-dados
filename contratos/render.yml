@@ -1,0 +1,45 @@
+fonte: render
+sistema: Render Farm
+repositorio: https://github.com/anac-borba/render-farm
+dona: Ana Clara Alcântara
+atualizacao: uma vez por dia, lendo as mudanças capturadas por gatilho
+tabelas:
+  mudancas_tarefas:
+    descricao: Cada mudança de situação de uma tarefa. A origem só guarda a situação atual, então sem a captura as tentativas perdidas sumiriam.
+    grao: uma mudança
+    chave: [n]
+    guarda: 24 meses
+    campos:
+      n: {tipo: BIGINT, obrigatorio: true, descricao: Ordem da mudança}
+      tarefa_id: {tipo: BIGINT, obrigatorio: true, descricao: Tarefa}
+      trabalho_id: {tipo: BIGINT, obrigatorio: true, descricao: Trabalho a que a tarefa pertence}
+      situacao: {tipo: VARCHAR, obrigatorio: true, descricao: "leased, done, pending, failed ou canceled"}
+      tentativa: {tipo: INTEGER, obrigatorio: true, descricao: Número da tentativa}
+      maquina_id: {tipo: VARCHAR, descricao: Máquina com a tarefa}
+      maquina_que_falhou: {tipo: VARCHAR, descricao: Última máquina que falhou nela}
+      erro: {tipo: VARCHAR, descricao: Motivo da falha}
+      quadro_inicial: {tipo: INTEGER, obrigatorio: true, descricao: Primeiro quadro da tarefa}
+      quadro_final: {tipo: INTEGER, obrigatorio: true, descricao: Último quadro da tarefa}
+      instante: {tipo: TIMESTAMPTZ, obrigatorio: true, descricao: Quando mudou}
+    regras:
+      situação desconhecida: "situacao IN ('leased', 'done', 'pending', 'failed', 'canceled')"
+  trabalhos:
+    descricao: Cenas enviadas para render.
+    grao: um trabalho
+    chave: [trabalho_id]
+    guarda: 24 meses
+    campos:
+      trabalho_id: {tipo: BIGINT, obrigatorio: true, descricao: Número do trabalho}
+      cena: {tipo: VARCHAR, obrigatorio: true, descricao: Nome da cena}
+      situacao: {tipo: VARCHAR, obrigatorio: true, descricao: Situação final}
+      criado_em: {tipo: TIMESTAMPTZ, obrigatorio: true, descricao: Quando foi enviado}
+      terminado_em: {tipo: TIMESTAMPTZ, descricao: Quando terminou}
+  maquinas:
+    descricao: Máquinas que renderizam.
+    grao: uma máquina
+    chave: [maquina_id]
+    guarda: enquanto a máquina existir
+    campos:
+      maquina_id: {tipo: VARCHAR, obrigatorio: true, descricao: Número da máquina na origem}
+      maquina: {tipo: VARCHAR, obrigatorio: true, descricao: Nome da máquina}
+      placa: {tipo: VARCHAR, descricao: Placa de vídeo}
