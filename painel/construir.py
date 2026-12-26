@@ -259,8 +259,8 @@ class Site:
         passou = sum(r["status"] == "pass" for r in testes)
         assert passou, "rode dbt build antes de montar o site"
         corpo = f"""<h1>Arquitetura</h1><p class=abre>O dado chega bruto, é limpo e depois vira tabela pronta para pergunta. Cada camada só lê a anterior.</p>
-<section><h2>Caminho do dado</h2><div class=largo>{CAMINHO}</div></section>
-<section><h2>Modelo estrela</h2><p>Os fatos guardam o que aconteceu e as dimensões guardam com quem, onde e quando. Data e módulo são compartilhadas, e é isso que deixa comparar os sistemas.</p><div class=largo>{ESTRELA}</div></section>
+<section><h2>Caminho do dado</h2><div class=largo tabindex=0 role=group aria-label=Desenho>{CAMINHO}</div></section>
+<section><h2>Modelo estrela</h2><p>Os fatos guardam o que aconteceu e as dimensões guardam com quem, onde e quando. Data e módulo são compartilhadas, e é isso que deixa comparar os sistemas.</p><div class=largo tabindex=0 role=group aria-label=Desenho>{ESTRELA}</div></section>
 <section><h2>Qualidade</h2><p>Na última montagem, os {passou} testes do modelo passaram. Entre outras coisas, eles conferem se nenhum erro contado pelo Monitor se perdeu no caminho e se o total de cada painel bate com o fato.</p>
 {tabela(["Origem", "Linhas recebidas", "Em quarentena", "Lotes"], [[f"<code>{x['fonte']}.{x['tabela']}</code>", numero(x["linhas"]), numero(x["recusadas"]), numero(x["lotes"])] for x in q], True)}
 <p style=margin-top:18px>Motivos da quarentena: {", ".join(f"{x['motivo']} ({x['n']})" for x in motivos)}. O cenário simulado põe essas linhas ruins de propósito, para provar que o contrato pega.</p></section>
