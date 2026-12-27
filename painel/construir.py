@@ -54,10 +54,10 @@ class Site:
         migalhas = f'<nav class=trilha aria-label="Você está em">{" / ".join(f"<a href={raiz}{c}/>{escape(n)}</a>" for c, n in trilha)} / {escape(titulo)}</nav>' if trilha else ""
         (pasta / "index.html").write_text(f"""<!doctype html>
 <html lang=pt-BR><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<meta http-equiv=Content-Security-Policy content="default-src 'none';style-src 'self' 'unsafe-inline';script-src 'self';font-src 'self';img-src 'self' data:;base-uri 'none';form-action 'none'">
+<meta http-equiv=Content-Security-Policy content="default-src 'none';style-src 'self' 'unsafe-inline';script-src 'self';connect-src https://81a0hhino9.execute-api.us-east-2.amazonaws.com;font-src 'self';img-src 'self' data:;base-uri 'none';form-action 'none'">
 <title>{escape(titulo)} · Armazém de Dados</title><meta name=description content="{escape(resumo)}"><meta name=color-scheme content="dark light">
 <link rel=icon href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e8772e' d='M4 18h6v10H4zM13 10h6v18h-6zM22 4h6v24h-6z'/%3E%3C/svg%3E">
-<link rel=stylesheet href="{raiz}estilo.css"><script defer src="{raiz}dicas.js"></script></head>
+<link rel=stylesheet href="{raiz}estilo.css"><script src="{raiz}monitor.js"></script><script defer src="{raiz}dicas.js"></script></head>
 <body><a class=pular href=#conteudo>Pular para o conteúdo</a><header><strong><a href="{raiz}">Armazém de Dados</a></strong><nav aria-label=Páginas>{menu}</nav></header>
 <main id=conteudo>{migalhas}{corpo}</main>
 <footer>Feito por <a href="https://anac-borba.github.io">Ana Clara Alcântara</a>. O código, os testes e as decisões estão no <a href="{REPO}">GitHub</a>.</footer></body></html>
@@ -367,7 +367,7 @@ def construir() -> int:
     shutil.rmtree(SAIDA, ignore_errors=True)
     SAIDA.mkdir()
     shutil.copytree(AQUI / "fontes", SAIDA / "fontes")
-    for a in ("estilo.css", "dicas.js"):
+    for a in ("estilo.css", "dicas.js", "monitor.js"):
         shutil.copy(AQUI / a, SAIDA / a)
     with duckdb.connect(str(RAIZ / "dados/armazem.duckdb"), read_only=True) as db:
         s = Site(db)
