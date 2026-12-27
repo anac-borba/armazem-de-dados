@@ -11,20 +11,33 @@ Dado pessoal fica no sistema de origem. O armazém só recebe o que alguma pergu
 | Mensagem do erro | A mensagem já mascarada pelo Monitor | O Monitor esconde e-mail, telefone e números de documento antes de gravar |
 | Pilha de chamadas, endereço da página e rastro de cliques | Nada | Nenhuma pergunta do painel precisa disso |
 | Chave de acesso dos sites | Nada | É segredo |
+| Endereço de internet de quem abre o painel do Monitor | Só o começo | Basta para ligar tentativas da mesma rede |
 | Extrato bancário no Cora | Nada. Só entram os dados fictícios da demonstração | Dado bancário real não tem o que fazer num projeto público |
 
 Marca não é anonimato. Pela LGPD, dado pseudonimizado continua sendo dado pessoal quando dá para voltar à pessoa com outra informação, e quem tem o segredo da origem conseguiria. Por isso as marcas seguem os prazos abaixo e aparecem no catálogo como pseudônimo.
 
 ## Quem vê o quê
 
-| Camada | Quem usa | Tem marca de pessoa |
-| --- | --- | --- |
-| Bronze e quarentena | Só a carga | Sim |
-| Prata | Só a transformação | Sim |
-| Ouro | Quem monta análise | Sim, na coluna `pessoa` |
-| Painéis | Todo mundo | Não, só contagens |
+As regras ficam em [`acesso.yml`](../acesso.yml), e a consulta passa por uma porta que só entrega o permitido:
 
-O DuckDB é um arquivo e não tem controle de acesso por tabela. Num banco com vários usuários, essa tabela viraria permissão de verdade.
+```bash
+python3 -m armazem.acesso --perfil analise --quem p-03 "SELECT count(DISTINCT pessoa) FROM ouro.fato_ocorrencia"
+```
+
+| Perfil | Vê | Marca de pessoa |
+| --- | --- | --- |
+| Atendimento | Uso dos guias e painéis de erro | Não vê |
+| Análise | Ouro e painéis, menos as tabelas de segurança | Embaralhada, só serve para contar |
+| Segurança | Acessos, consultas e alertas | Vê o código de quem consultou |
+| Engenharia | Tudo | Vê |
+
+Toda consulta fica registrada, inclusive a negada: quem, quando, qual tabela e quantas linhas. O texto da consulta não é guardado, porque pode ter dado pessoal. O comando abaixo confere se alguém mexeu no registro:
+
+```bash
+python3 -m armazem.acesso --conferir
+```
+
+A porta só protege quem passa por ela. O arquivo do banco precisa ficar com quem mantém o armazém. O motivo e os limites estão na [decisão 7](decisoes/0007-porta-de-acesso-por-copia.md).
 
 ## Prazos
 

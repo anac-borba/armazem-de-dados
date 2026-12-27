@@ -3,6 +3,7 @@ import { Chegada, DIA, iso, sorteio } from './bruto.ts';
 import { lerErros, lerEventos, lerProjetos } from './monitor.ts';
 import { lerGuias, lerModulos, lerUso, responder, type Uso } from './corpora.ts';
 import { lerEstabelecimentos, lerTransacoes, transacoesEm } from './cora.ts';
+import { simularAcessos } from './acessos.ts';
 import cenario from './cenario.json' with { type: 'json' };
 
 const INICIO = Date.parse(cenario.inicio + 'T03:00:00Z'), FIM = Date.parse(cenario.fim + 'T03:00:00Z');
@@ -127,4 +128,5 @@ for (let dia = INICIO + 7 * DIA; dia <= FIM; dia += 7 * DIA) {
   chegada.gravar('cora', 'transacoes', dia, lerTransacoes(txs));
   chegada.gravar('cora', 'estabelecimentos', dia, lerEstabelecimentos(txs, mudou));
 }
-console.log(`${eventos} erros no Monitor, ${usos} usos do Corpora, ${chegada.fechar()} linhas na chegada`);
+const acessos = simularAcessos(chegada, INICIO, FIM);
+console.log(`${eventos} erros no Monitor, ${acessos} acessos ao painel dele, ${usos} usos do Corpora, ${chegada.fechar()} linhas na chegada`);

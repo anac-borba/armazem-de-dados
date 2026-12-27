@@ -30,6 +30,10 @@ sources:
     description: Máquinas que renderizam.
   - name: monitor_eventos
     description: Cada vez que um erro aconteceu na tela de alguém.
+  - name: monitor_acessos
+    description: Quem abriu ou tentou abrir o painel do Monitor.
+  - name: armazem_consultas
+    description: Consultas feitas pela porta de acesso, liberadas ou negadas.
   - name: quarentena
     description: Linhas que não cumpriram o contrato, com o motivo
   - name: _lotes

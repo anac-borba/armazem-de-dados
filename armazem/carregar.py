@@ -48,24 +48,24 @@ def carregar_tabela(db: duckdb.DuckDBPyConnection, tabela: Tabela, chegada: Path
     tipos = ", ".join(f"{c}: '{t}'" for c, t in colunas.items())
     db.execute(
         f"""CREATE OR REPLACE TEMP TABLE novas AS
-        SELECT * EXCLUDE (vez), {motivo(tabela)} AS motivo FROM (
+        SELECT * EXCLUDE (vez), {motivo(tabela)} AS _motivo FROM (
           SELECT *, row_number() OVER (PARTITION BY {', '.join([*campos, '_extraido_em'])}) AS vez
           FROM read_json($arquivos, format = 'newline_delimited', columns = {{{tipos}}})
           WHERE _lote NOT IN (SELECT lote FROM bronze._lotes WHERE fonte = $fonte AND tabela = $tabela))""",
         {"arquivos": [str(a) for a in arquivos], "fonte": tabela.fonte, "tabela": tabela.nome},
     )
     db.execute("BEGIN")
-    db.execute(f"INSERT INTO {tabela.destino} SELECT * EXCLUDE (motivo), now() FROM novas WHERE motivo IS NULL")
+    db.execute(f"INSERT INTO {tabela.destino} SELECT * EXCLUDE (_motivo), now() FROM novas WHERE _motivo IS NULL")
     db.execute(
-        "INSERT INTO bronze.quarentena SELECT ?, ?, motivo, to_json(novas), _extraido_em, _lote, now() FROM novas WHERE motivo IS NOT NULL",
+        "INSERT INTO bronze.quarentena SELECT ?, ?, _motivo, to_json(novas), _extraido_em, _lote, now() FROM novas WHERE _motivo IS NOT NULL",
         [tabela.fonte, tabela.nome],
     )
     db.execute(
-        "INSERT INTO bronze._lotes SELECT ?, ?, _lote, count(*), count(motivo), now() FROM novas GROUP BY _lote",
+        "INSERT INTO bronze._lotes SELECT ?, ?, _lote, count(*), count(_motivo), now() FROM novas GROUP BY _lote",
         [tabela.fonte, tabela.nome],
     )
     db.execute("COMMIT")
-    total, ruins, lotes = db.execute("SELECT count(*), count(motivo), count(DISTINCT _lote) FROM novas").fetchone()
+    total, ruins, lotes = db.execute("SELECT count(*), count(_motivo), count(DISTINCT _lote) FROM novas").fetchone()
     return total - ruins, ruins, lotes
 
 

@@ -13,6 +13,7 @@ from pathlib import Path
 import duckdb
 import yaml
 
+from armazem.acesso import perfis
 from armazem.contratos import RAIZ, ler
 from painel.graficos import barras, colunas, dia, linha, mes, numero, tabela
 from painel.medidor import Medidor
@@ -20,7 +21,7 @@ from painel.medidor import Medidor
 AQUI, SAIDA = Path(__file__).parent, RAIZ / "_site"
 MES_INTEIRO = "Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro".split()
 REPO = "https://github.com/anac-borba/armazem-de-dados"
-MENU = [("", "Conclusões"), ("saude", "Saúde dos sites"), ("atendimento", "Atendimento"), ("financas", "Finanças"), ("operacao", "Operação"), ("metricas", "Métricas"), ("catalogo", "Catálogo"), ("arquitetura", "Arquitetura")]
+MENU = [("", "Conclusões"), ("saude", "Saúde dos sites"), ("atendimento", "Atendimento"), ("financas", "Finanças"), ("operacao", "Operação"), ("seguranca", "Segurança"), ("metricas", "Métricas"), ("catalogo", "Catálogo"), ("arquitetura", "Arquitetura")]
 AVISO = "<p class=aviso>Os números são simulados. Os dados saem do código de verdade dos meus projetos, rodando um cenário inventado de julho a dezembro de 2026.</p>"
 
 
@@ -207,6 +208,40 @@ class Site:
 <section><h2>Por que as tentativas falham</h2><p>Foram {numero(horas, 1)} horas de máquina perdidas desde julho.</p>{barras([(x["motivo"], x["horas"]) for x in motivos], lambda v: numero(v, 1) + " h")}</section>"""
         self.pagina("operacao", "Operação", corpo, "Qual máquina rende mais e quanto tempo se perde com falhas.")
 
+    def alertas(self) -> list[dict]:
+        return self.linhas("SELECT a.*, r.nome, r.gravidade, r.ordem, r.o_que_fazer FROM ouro.fato_alerta a JOIN ouro.dim_regra r USING (regra_id) ORDER BY a.visto_em DESC")
+
+    def seguranca(self) -> None:
+        f, alertas = self.f("senhas_erradas"), self.alertas()
+        gabarito = json.loads((RAIZ / "dados/gabarito.json").read_text())
+        for g in gabarito:
+            de = date.fromisoformat(g["dia"])
+            g["achado"] = min((a["data_id"] for a in alertas if (a["regra_id"], a["origem"]) == (g["regra"], g["origem"]) and 0 <= (a["data_id"] - de).days <= 7), default=None)
+            g["demora"] = (g["achado"] - de).days if g["achado"] else None
+        origens = {g["origem"] for g in gabarito}
+        falsos = [a for a in alertas if a["origem"] not in origens]
+        achados = sum(g["achado"] is not None for g in gabarito)
+        nomes = {r["regra_id"]: r["nome"] for r in self.linhas("SELECT * FROM ouro.dim_regra")}
+        regras = self.linhas("SELECT r.*, count(a.alerta_id) AS n FROM ouro.dim_regra r LEFT JOIN ouro.fato_alerta a USING (regra_id) GROUP BY ALL ORDER BY ordem")
+        tom = lambda g: f'<span class="mudou ruim">{g.capitalize()}</span>' if g in ("crítica", "alta") else g.capitalize()
+        demora = lambda g: "não achou" if g["achado"] is None else "no mesmo dia" if g["demora"] == 0 else f"{g['demora']} dias depois"
+        visiveis = lambda p: ", ".join(f"<code>{x}</code>" for x in p.ve) + (f"<br>menos {', '.join(f'<code>{x}</code>' for x in p.menos)}" if p.menos else "")
+        codigos = lambda xs: " e ".join(f"<code>{x}</code>" for x in xs)
+        cuidado = lambda p: "; ".join(x for x in (f"não vê {codigos(p.esconde)}" if p.esconde else "", f"{codigos(p.embaralha)} embaralhadas" if p.embaralha else "") if x) or "nenhum"
+        corpo = f"""<h1>Segurança</h1><p class=abre>Últimos 30 dias, de {dia(self.inicio)} a {dia(self.fim)}, comparados com os 30 anteriores.</p>{AVISO}
+{self.cartoes(["alertas_graves", "senhas_erradas", "consultas_negadas"], "../")}
+<section><h2>Alertas do semestre</h2><p>Do mais recente para o mais antigo, com a primeira coisa a fazer.</p>
+{tabela(["Dia", "Alerta", "Gravidade", "Origem", "O que fazer"], [[dia(a["data_id"]), a["nome"], tom(a["gravidade"]), f"<code>{escape(a['origem'])}</code>", escape(a["o_que_fazer"])] for a in alertas], True)}</section>
+<section><h2>Senhas erradas por dia</h2><p>O pico de setembro é o ataque que o Monitor não bloqueou: 60 endereços da mesma rede, cada um com poucos erros. O Monitor olha um endereço por vez. O armazém soma a rede inteira.</p>{linha("Senhas erradas por dia", self.m.por_dia("senhas_erradas", self.comeco, self.fim), f, cor="b")}</section>
+<section><h2>Dá para confiar nos alertas?</h2><p>O cenário simulado tem {len(gabarito)} ataques plantados. As regras acharam {achados} e deram {len(falsos)} alarmes falsos, os dois quando a dona do painel entrou de uma rede nova, em viagem.</p>
+{tabela(["Começou em", "O que aconteceu", "Regra", "Achou"], [[dia(date.fromisoformat(g["dia"])), escape(g["o_que"]), nomes[g["regra"]], demora(g)] for g in gabarito], True)}
+<p class=aviso>Eu escrevi os ataques e também as regras, então esse acerto mostra que elas funcionam como planejado, e não que pegariam qualquer invasor.</p></section>
+<section><h2>As regras</h2><p>O código é o da técnica no <a href="https://attack.mitre.org/">MITRE ATT&amp;CK</a>, o catálogo público de como os ataques acontecem.</p>
+{tabela(["Regra", "Quando avisa", "Técnica", "Alertas"], [[r["nome"], escape(r["quando_avisa"]), f"<code>{r['tecnica']}</code>", numero(r["n"])] for r in regras], True)}</section>
+<section><h2>Quem vê o quê</h2><p>Cada perfil consulta uma cópia que só tem o que ele pode ver. O resto não existe ali, então não há como contornar com uma consulta mais esperta. Toda consulta fica registrada, inclusive a negada.</p>
+{tabela(["Perfil", "Para quem", "Vê", "Cuidado"], [[p.titulo, p.quem, visiveis(p), cuidado(p)] for p in perfis().values()], True)}</section>"""
+        self.pagina("seguranca", "Segurança", corpo, "Alertas de ataque, regras de detecção e controle de quem vê cada dado.")
+
     def conclusoes(self) -> None:
         por = self.m.por("erros", "projeto", self.inicio, self.fim)
         total = sum(v for _, v in por)
@@ -215,11 +250,13 @@ class Site:
         perde = self.m.por("tempo_perdido", "maquina", self.comeco, self.fim)
         rende = self.m.por("quadros_por_hora", "maquina", self.inicio, self.fim)
         a_mais, dias = sum(c["perguntas_a_mais"] for c in crises), sum(c["dias"] for c in crises)
+        espalhada = next(a for a in self.alertas() if a["regra_id"] == "senha_espalhada" and a["vezes"] >= 100)
         itens = [
             ("Versão com defeito grave enche o suporte", f"Foram {len(crises)} versões assim no semestre. Nos {dias} dias em que ficaram no ar, chegaram {numero(a_mais)} perguntas a mais do que o normal. O Monitor avisa na primeira ocorrência, então o suporte pode saber da falha no mesmo dia.", "atendimento/", "Ver o atendimento"),
             (f"{por[0][0]} é o site que mais quebra", f"Dos {numero(total)} erros dos últimos 30 dias, {numero(100 * por[0][1] / total)}% foram nele. É por onde eu começaria.", "saude/", "Ver a saúde dos sites"),
             ("Alguns guias precisam ser reescritos", f"“{escape(guias[0]['titulo'])}” e “{escape(guias[1]['titulo'])}” recebem muita pergunta e quase não ajudam: {numero(guias[0]['ajudou'])}% e {numero(guias[1]['ajudou'])}% de avaliações boas.", "atendimento/", "Ver os guias"),
             (f"A {perde[0][0]} é a máquina para olhar", f"Ela perdeu {numero(perde[0][1], 1, '%')} do tempo com falhas, contra {numero(perde[-1][1], 1, '%')} da {perde[-1][0]}. A que mais rende é a {rende[0][0]}, com {numero(rende[0][1])} quadros por hora.", "operacao/", "Ver a operação"),
+            ("Um ataque passou pelo bloqueio, mas não pelo armazém", f"Em {dia(espalhada['data_id'])}, sessenta endereços da mesma rede erraram a senha {numero(espalhada['vezes'])} vezes. Nenhum errou o bastante para ser bloqueado, e só a soma da rede mostrou o ataque.", "seguranca/", "Ver a segurança"),
             (f"O mês deve fechar perto de {numero(atual['previsto'], 0, 'R$')}", f"A mesma conta, refeita nos meses que já fecharam, errou {numero(erro, 1, '%')} em média.", "financas/", "Ver as finanças"),
         ]
         corpo = f"""<h1>Quatro sistemas, um armazém</h1><p class=abre>Juntei os dados do Monitor de Erros, do Corpora, do Cora e do Render Farm num só lugar, para responder perguntas que nenhum deles responde sozinho. Estas são as conclusões até {dia(self.fim)}.</p>{AVISO}
@@ -279,10 +316,10 @@ CAMINHO = (
     + caixa(226, 120, 154, "Bronze", "contrato conferido") + caixa(226, 226, 154, "Quarentena", "linha e motivo") + caixa(410, 120, 154, "Prata", "limpo e sem repetir") + caixa(594, 120, 154, "Ouro", "modelo estrela", True)
     + caixa(792, 44, 168, "Painéis", "este site") + caixa(792, 120, 168, "Power BI", "arquivos e medidas") + caixa(792, 196, 168, "Catálogo", "campos e prazos") + "</svg>"
 )
-FATOS = [("fato_ocorrencia", ["dim_projeto", "dim_versao", "dim_erro", "dim_navegador"]), ("fato_ciclo_erro", ["dim_erro", "dim_projeto"]), ("fato_uso_guia", ["dim_guia"]), ("fato_transacao", ["dim_estabelecimento"]), ("fato_tentativa", ["dim_maquina", "dim_trabalho"])]
-ESTRELA = '<svg class=desenho viewBox="0 0 960 400" role=img aria-label="Cinco fatos ligados à dimensão de data; três deles ligados também à dimensão de módulo">' + "".join(
+FATOS = [("fato_ocorrencia", ["dim_projeto", "dim_versao", "dim_erro", "dim_navegador"]), ("fato_ciclo_erro", ["dim_erro", "dim_projeto"]), ("fato_uso_guia", ["dim_guia"]), ("fato_transacao", ["dim_estabelecimento"]), ("fato_tentativa", ["dim_maquina", "dim_trabalho"]), ("fato_acesso", []), ("fato_consulta", []), ("fato_alerta", ["dim_regra"])]
+ESTRELA = '<svg class=desenho viewBox="0 0 960 634" role=img aria-label="Oito fatos ligados à dimensão de data; três deles ligados também à dimensão de módulo">' + "".join(
     f'<path d="M470 {37 + i * 78}H500" />{"" if i > 2 else f"<path d=\"M150,115H190V{37 + i * 78}H270\" />"}<path d="M150,271H210V{43 + i * 78}H270" />'
-    + caixa(270, 10 + i * 78, 200, f, {"fato_ocorrencia": "uma ocorrência", "fato_ciclo_erro": "de aberto a resolvido", "fato_uso_guia": "uma pergunta ou nota", "fato_transacao": "uma transação", "fato_tentativa": "uma tentativa"}[f], True)
+    + caixa(270, 10 + i * 78, 200, f, {"fato_ocorrencia": "uma ocorrência", "fato_ciclo_erro": "de aberto a resolvido", "fato_uso_guia": "uma pergunta ou nota", "fato_transacao": "uma transação", "fato_tentativa": "uma tentativa", "fato_acesso": "uma entrada ou recusa", "fato_consulta": "uma consulta", "fato_alerta": "um alerta"}[f], True)
     + f'<text x=512 y={42 + i * 78}>{", ".join(ds)}</text>'
     for i, (f, ds) in enumerate(FATOS)
 ) + caixa(0, 88, 150, "dim_modulo", "compartilhada") + caixa(0, 244, 150, "dim_data", "compartilhada") + "</svg>"
@@ -296,7 +333,7 @@ def construir() -> int:
         shutil.copy(AQUI / a, SAIDA / a)
     with duckdb.connect(str(RAIZ / "dados/armazem.duckdb"), read_only=True) as db:
         s = Site(db)
-        for p in (s.conclusoes, s.saude, s.atendimento, s.financas, s.operacao, s.metricas, s.catalogo, s.arquitetura):
+        for p in (s.conclusoes, s.saude, s.atendimento, s.financas, s.operacao, s.seguranca, s.metricas, s.catalogo, s.arquitetura):
             p()
     pacote = RAIZ / "dados/powerbi"
     if pacote.exists():

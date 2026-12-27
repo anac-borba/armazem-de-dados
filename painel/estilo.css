@@ -54,3 +54,4 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86em;color:var
 footer{border-top:1px solid var(--linha);padding-top:20px;padding-bottom:40px;color:var(--suave);font-size:15px}
 @media(max-width:560px){body{font-size:16px}header,main,footer{padding-inline:18px}.barras li{grid-template-columns:1fr auto}.barras .trilho{grid-column:1/-1;grid-row:2}.cartoes>div,.cartoes>div+div{padding-inline:0}.eixo{font-size:19px}}
 .rola+.aviso{margin-top:20px}h3+.interativo{margin-top:6px}.interativo+h3{margin-top:24px}
+td code{white-space:nowrap}td:has(>br) code{white-space:normal}

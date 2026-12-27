@@ -578,3 +578,162 @@ models:
   - name: segundos
     data_type: DOUBLE
     description: Duração
+- name: dim_regra
+  description: 'Regras que geram alerta, com a gravidade e o que fazer'
+  columns:
+  - name: regra_id
+    data_type: VARCHAR
+    description: Código
+    data_tests:
+    - unique
+    - not_null
+  - name: ordem
+    data_type: INTEGER
+    description: Da mais grave para a menos grave
+  - name: nome
+    data_type: VARCHAR
+    description: Nome
+  - name: gravidade
+    data_type: VARCHAR
+    description: "crítica, alta, média ou baixa"
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - crítica
+          - alta
+          - média
+          - baixa
+  - name: tecnica
+    data_type: VARCHAR
+    description: Técnica correspondente no MITRE ATT&CK
+  - name: quando_avisa
+    data_type: VARCHAR
+    description: Condição da regra
+  - name: o_que_fazer
+    data_type: VARCHAR
+    description: Primeira providência
+- name: fato_acesso
+  description: 'Grão: um tipo de acesso ao painel do Monitor, de uma rede e um navegador'
+  columns:
+  - name: acesso_id
+    data_type: BIGINT
+    description: Chave
+    data_tests:
+    - unique
+    - not_null
+  - name: data_id
+    data_type: DATE
+    description: Dia
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_data')
+          field: data_id
+  - name: tipo
+    data_type: VARCHAR
+    description: "entrou, recusado ou bloqueado"
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - entrou
+          - recusado
+          - bloqueado
+  - name: rede
+    data_type: VARCHAR
+    description: Começo do endereço de internet
+  - name: navegador
+    data_type: VARCHAR
+    description: Navegador e sistema
+  - name: primeiro_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Primeira vez
+  - name: ultimo_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Última vez
+  - name: vezes
+    data_type: BIGINT
+    description: Quantas vezes
+- name: fato_consulta
+  description: 'Grão: uma consulta ao armazém, liberada ou negada'
+  columns:
+  - name: consulta_id
+    data_type: VARCHAR
+    description: Chave
+    data_tests:
+    - unique
+    - not_null
+  - name: data_id
+    data_type: DATE
+    description: Dia
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_data')
+          field: data_id
+  - name: feita_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Instante
+  - name: quem
+    data_type: VARCHAR
+    description: Código da pessoa
+  - name: perfil
+    data_type: VARCHAR
+    description: Perfil usado
+  - name: tabelas
+    data_type: VARCHAR
+    description: Tabelas pedidas
+  - name: resultado
+    data_type: VARCHAR
+    description: liberada ou negada
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - liberada
+          - negada
+  - name: motivo
+    data_type: VARCHAR
+    description: Por que foi negada
+  - name: linhas
+    data_type: BIGINT
+    description: Linhas entregues
+- name: fato_alerta
+  description: 'Grão: um alerta de segurança'
+  columns:
+  - name: alerta_id
+    data_type: VARCHAR
+    description: Chave
+    data_tests:
+    - unique
+    - not_null
+  - name: regra_id
+    data_type: VARCHAR
+    description: Regra que disparou
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_regra')
+          field: regra_id
+  - name: data_id
+    data_type: DATE
+    description: Dia
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_data')
+          field: data_id
+  - name: visto_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Instante
+  - name: origem
+    data_type: VARCHAR
+    description: Rede ou código da pessoa
+  - name: vezes
+    data_type: BIGINT
+    description: "Tentativas, consultas negadas ou linhas, conforme a regra"

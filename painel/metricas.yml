@@ -133,3 +133,33 @@ tempo_perdido:
         CALCULATE ( SUM ( fato_tentativa[segundos] ), fato_tentativa[resultado] = "falhou" ),
         SUM ( fato_tentativa[segundos] )
     )
+alertas_graves:
+  nome: Alertas graves
+  painel: seguranca
+  definicao: Alertas de gravidade crítica ou alta. Cada regra gera no máximo um por origem e por dia.
+  tabela: fato_alerta
+  dia: data_id
+  onde: "regra_id IN (SELECT regra_id FROM ouro.dim_regra WHERE gravidade IN ('crítica', 'alta'))"
+  sql: count(*)
+  bom: menos
+  dax: 'CALCULATE ( COUNTROWS ( fato_alerta ), dim_regra[gravidade] IN { "crítica", "alta" } )'
+senhas_erradas:
+  nome: Senhas erradas
+  painel: seguranca
+  definicao: Vezes em que alguém errou a senha do painel do Monitor. Tentativa feita durante um bloqueio não conta, porque o Monitor nem confere.
+  tabela: fato_acesso
+  dia: data_id
+  onde: "tipo = 'recusado'"
+  sql: sum(vezes)
+  bom: menos
+  dax: 'CALCULATE ( SUM ( fato_acesso[vezes] ), fato_acesso[tipo] = "recusado" )'
+consultas_negadas:
+  nome: Consultas negadas
+  painel: seguranca
+  definicao: Consultas ao armazém que pediram algo que o perfil da pessoa não pode ver.
+  tabela: fato_consulta
+  dia: data_id
+  onde: "resultado = 'negada'"
+  sql: count(*)
+  bom: nenhum
+  dax: 'CALCULATE ( COUNTROWS ( fato_consulta ), fato_consulta[resultado] = "negada" )'

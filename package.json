@@ -5,7 +5,7 @@
   "engines": { "node": ">=22.13" },
   "scripts": {
     "fontes": "bash fontes/buscar.sh",
-    "simular": "NODE_NO_WARNINGS=1 tsx fontes/simular.ts && python3 fontes/fazenda.py",
+    "simular": "NODE_NO_WARNINGS=1 tsx fontes/simular.ts && python3 fontes/fazenda.py && python3 -m fontes.consultas",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": { "@types/node": "^26.6.12", "tsx": "^4.19.0", "typescript": "^7.1.2" }

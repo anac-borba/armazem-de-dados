@@ -1,0 +1,20 @@
+perfis:
+  atendimento:
+    titulo: Atendimento
+    quem: Quem responde os clientes
+    ve: [painel.pnl_modulo_dia, painel.pnl_versao, painel.pnl_efeito_versao, ouro.fato_uso_guia, ouro.dim_guia, ouro.dim_modulo, ouro.dim_projeto, ouro.dim_data]
+    esconde: [pergunta_marca]
+  analise:
+    titulo: Análise
+    quem: Quem monta relatório
+    ve: ["ouro.*", "painel.*"]
+    menos: [ouro.fato_acesso, ouro.fato_alerta, ouro.fato_consulta, ouro.dim_regra]
+    embaralha: [pessoa, pergunta_marca]
+  seguranca:
+    titulo: Segurança
+    quem: Quem cuida dos alertas
+    ve: [ouro.fato_acesso, ouro.fato_alerta, ouro.fato_consulta, ouro.dim_regra, ouro.dim_data]
+  engenharia:
+    titulo: Engenharia
+    quem: Quem mantém o armazém
+    ve: ["bronze.*", "prata.*", "ouro.*", "painel.*"]

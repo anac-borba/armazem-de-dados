@@ -696,5 +696,17 @@
    "quadros": 150,
    "segundos": 75
   }
- ]
+ ],
+  "seguranca": {
+    "casa": ["100.71.12.8", "100.88.40.3"],
+    "viagens": [{"em": "2026-08-20", "ip": "100.102.7.9"}, {"em": "2026-10-30", "ip": "100.115.61.4"}],
+    "ataques": [
+      {"em": "2026-08-05", "regra": "senha_em_serie", "rede": "241.17", "oQue": "Um endereço testa senhas sem parar por 40 minutos"},
+      {"em": "2026-09-12", "regra": "senha_espalhada", "rede": "243.90", "oQue": "Sessenta endereços da mesma rede erram poucas vezes cada"},
+      {"em": "2026-10-08", "regra": "senha_devagar", "rede": "244.6", "oQue": "Uma tentativa a cada três horas, por seis dias"},
+      {"em": "2026-11-03", "regra": "entrou_depois_de_errar", "rede": "246.51", "oQue": "Vários endereços erram e um deles acerta"},
+      {"em": "2026-12-02", "regra": "senha_em_serie", "rede": "249.33", "oQue": "Um endereço testa senhas sem parar por 40 minutos"},
+      {"em": "2026-12-10", "regra": "senha_devagar", "rede": "251.8", "oQue": "Uma tentativa a cada três horas, por seis dias"}
+    ]
+  }
 }

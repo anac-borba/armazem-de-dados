@@ -27,10 +27,12 @@ flowchart LR
 ```
 
 - **Contratos de dados.** Se a origem muda o formato, a carga para. Se uma linha vem errada, vai para a quarentena com o motivo.
-- **Modelo estrela** com cinco fatos e dez dimensões. Data e módulo são compartilhadas entre os sistemas.
+- **Modelo estrela** com oito fatos e onze dimensões. Data e módulo são compartilhadas entre os sistemas.
 - **Histórico de verdade.** Quando uma categoria muda, o passado continua certo (SCD tipo 2).
 - **Captura de mudanças.** O Render Farm só guarda a situação atual de cada tarefa. Um gatilho registra cada mudança, e assim as tentativas perdidas aparecem.
 - **Dicionário de métricas.** Cada número tem uma definição só, usada pelos painéis e pelo Power BI.
+- **Alertas de segurança.** Sete regras procuram ataques no histórico de acessos, inclusive os divididos entre muitos endereços, que o bloqueio do Monitor não vê.
+- **Porta de acesso.** Cada perfil consulta uma cópia só com o que pode ver, e toda consulta fica registrada.
 - **LGPD.** Catálogo com sensibilidade e prazo de cada campo, e um comando que esquece uma pessoa em todas as camadas.
 
 ## O que os testes garantem
@@ -39,8 +41,10 @@ flowchart LR
 - Carregar aos poucos dá o mesmo resultado que carregar tudo, linha por linha.
 - O total de cada painel bate com o fato.
 - Rodar a carga duas vezes não repete nada.
+- As regras acham os oito ataques plantados no cenário.
+- Doze jeitos de contornar a porta de acesso são recusados.
 
-São 85 testes do modelo e 9 da carga. Com um milhão de erros e 1,8 milhão de linhas, os mesmos testes do modelo passam: a carga leva 3,5 segundos, e a montagem com os testes leva 9,7, numa máquina de dois núcleos.
+São 105 testes do modelo e 27 da carga e do acesso. Com um milhão de erros e 1,8 milhão de linhas, os mesmos testes do modelo passam: a carga leva 3,5 segundos, e a montagem com os testes leva 9,7, numa máquina de dois núcleos.
 
 ## Rodar
 
@@ -60,7 +64,7 @@ Para testar com um milhão de erros, rode `ESCALA=70 npm run simular`. Leva algu
 | --- | --- |
 | [`contratos/`](contratos) | O combinado com cada origem: campos, regras, sensibilidade e prazo |
 | [`fontes/`](fontes) | A extração de cada sistema e o cenário simulado |
-| [`armazem/`](armazem) | A carga, a quarentena e os prazos |
+| [`armazem/`](armazem) | A carga, a quarentena, os prazos e a porta de acesso |
 | [`transformacao/`](transformacao) | O projeto dbt |
 | [`painel/`](painel) | O dicionário de métricas e o site |
 | [`powerbi/`](powerbi) | O pacote para montar no Power BI |

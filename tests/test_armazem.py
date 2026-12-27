@@ -86,7 +86,7 @@ def test_carga_aos_poucos_da_o_mesmo_que_carga_inteira(tmp_path):
     with duckdb.connect() as db:
         db.execute(f"ATTACH '{aos_poucos}' AS p (READ_ONLY)")
         db.execute(f"ATTACH '{inteira}' AS i (READ_ONLY)")
-        for tabela in ("fato_ocorrencia", "fato_ciclo_erro", "fato_uso_guia", "fato_transacao", "fato_tentativa", "dim_estabelecimento"):
+        for tabela in ("fato_ocorrencia", "fato_ciclo_erro", "fato_uso_guia", "fato_transacao", "fato_tentativa", "dim_estabelecimento", "fato_acesso", "fato_consulta", "fato_alerta"):
             quantas = db.execute(f"SELECT count(*) FROM i.ouro.{tabela}").fetchone()[0]
             diferencas = db.execute(
                 f"SELECT count(*) FROM ((SELECT * FROM p.ouro.{tabela} EXCEPT ALL SELECT * FROM i.ouro.{tabela}) UNION ALL (SELECT * FROM i.ouro.{tabela} EXCEPT ALL SELECT * FROM p.ouro.{tabela}))"

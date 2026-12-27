@@ -1,0 +1,22 @@
+fonte: armazem
+sistema: Armazém de Dados
+repositorio: https://github.com/anac-borba/armazem-de-dados
+dona: Ana Clara Alcântara
+atualizacao: uma vez por dia
+tabelas:
+  consultas:
+    descricao: Cada consulta feita pela porta de acesso, liberada ou negada. O texto da consulta não é guardado, porque pode ter dado pessoal.
+    grao: uma consulta
+    chave: [consulta_id]
+    guarda: 12 meses
+    campos:
+      consulta_id: {tipo: VARCHAR, obrigatorio: true, descricao: Marca da consulta}
+      quando: {tipo: BIGINT, obrigatorio: true, descricao: Instante em milissegundos desde 1970}
+      quem: {tipo: VARCHAR, obrigatorio: true, sensibilidade: pseudônimo, descricao: Código da pessoa no lugar do nome}
+      perfil: {tipo: VARCHAR, obrigatorio: true, descricao: Perfil usado na consulta}
+      tabelas: {tipo: VARCHAR, descricao: "Tabelas pedidas, separadas por vírgula"}
+      resultado: {tipo: VARCHAR, obrigatorio: true, descricao: liberada ou negada}
+      motivo: {tipo: VARCHAR, descricao: Por que foi negada}
+      linhas: {tipo: BIGINT, obrigatorio: true, descricao: Linhas entregues}
+    regras:
+      resultado desconhecido: "resultado IN ('liberada', 'negada')"

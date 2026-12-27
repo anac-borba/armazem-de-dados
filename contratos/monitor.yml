@@ -63,3 +63,19 @@ tabelas:
       projeto_id: {tipo: BIGINT, obrigatorio: true, descricao: Site}
       versao: {tipo: VARCHAR, obrigatorio: true, descricao: Número da versão}
       publicada_em: {tipo: BIGINT, obrigatorio: true, descricao: Quando foi ao ar}
+  acessos:
+    descricao: Quem abriu ou tentou abrir o painel do Monitor. A origem junta as repetições da mesma hora e guarda só as últimas 500 linhas.
+    grao: um tipo de acesso, de uma rede e um navegador, por leitura
+    chave: [acesso_id, _extraido_em]
+    guarda: 12 meses
+    campos:
+      acesso_id: {tipo: BIGINT, obrigatorio: true, descricao: Número do registro na origem}
+      tipo: {tipo: VARCHAR, obrigatorio: true, descricao: "entrou, recusado ou bloqueado"}
+      rede: {tipo: VARCHAR, obrigatorio: true, sensibilidade: cortado na origem, descricao: Só o começo do endereço de internet}
+      navegador: {tipo: VARCHAR, descricao: Navegador e sistema}
+      primeiro: {tipo: BIGINT, obrigatorio: true, descricao: Primeira vez}
+      ultimo: {tipo: BIGINT, obrigatorio: true, descricao: Última vez}
+      vezes: {tipo: BIGINT, obrigatorio: true, descricao: Quantas vezes}
+    regras:
+      tipo desconhecido: "tipo IN ('entrou', 'recusado', 'bloqueado')"
+      terminou antes de começar: "ultimo >= primeiro"
