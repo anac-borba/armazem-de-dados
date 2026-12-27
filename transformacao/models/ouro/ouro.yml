@@ -737,3 +737,180 @@ models:
   - name: vezes
     data_type: BIGINT
     description: "Tentativas, consultas negadas ou linhas, conforme a regra"
+- name: dim_repositorio
+  description: 'Dado real. Meus repositórios no GitHub'
+  columns:
+  - name: repositorio_id
+    data_type: VARCHAR
+    description: Nome no GitHub
+    data_tests:
+    - unique
+    - not_null
+  - name: nome
+    data_type: VARCHAR
+    description: Nome
+  - name: primeira_mudanca_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Primeira mudança
+  - name: mudancas
+    data_type: BIGINT
+    description: Mudanças até hoje
+- name: fato_execucao
+  description: 'Dado real. Grão: uma tentativa de teste, conferência ou publicação no GitHub'
+  columns:
+  - name: execucao_chave
+    data_type: VARCHAR
+    description: Chave
+    data_tests:
+    - unique
+    - not_null
+  - name: repositorio_id
+    data_type: VARCHAR
+    description: Repositório
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_repositorio')
+          field: repositorio_id
+  - name: data_id
+    data_type: DATE
+    description: Dia em que terminou
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_data')
+          field: data_id
+  - name: fluxo
+    data_type: VARCHAR
+    description: O que rodou
+  - name: tipo
+    data_type: VARCHAR
+    description: "teste, publicação, segurança, pacote ou robô"
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - teste
+          - publicação
+          - segurança
+          - pacote
+          - robô
+  - name: evento
+    data_type: VARCHAR
+    description: O que fez rodar
+  - name: no_principal
+    data_type: BOOLEAN
+    description: Se foi no ramo principal
+  - name: tentativa
+    data_type: BIGINT
+    description: Número da tentativa
+  - name: resultado
+    data_type: VARCHAR
+    description: "passou, falhou ou cancelada"
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - passou
+          - falhou
+          - cancelada
+  - name: comecou_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Início
+  - name: terminou_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Fim
+  - name: minutos
+    data_type: DOUBLE
+    description: Duração
+- name: fato_entrega
+  description: 'Dado real. Grão: uma mudança enviada ao ramo principal'
+  columns:
+  - name: entrega_id
+    data_type: VARCHAR
+    description: Chave
+    data_tests:
+    - unique
+    - not_null
+  - name: repositorio_id
+    data_type: VARCHAR
+    description: Repositório
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_repositorio')
+          field: repositorio_id
+  - name: data_id
+    data_type: DATE
+    description: Dia do envio
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_data')
+          field: data_id
+  - name: mudanca
+    data_type: VARCHAR
+    description: Começo do código da mudança
+  - name: feita_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Quando a mudança foi feita
+  - name: publicada_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Quando foi ao ar
+  - name: minutos
+    data_type: DOUBLE
+    description: Da mudança até o ar
+  - name: rodadas
+    data_type: BIGINT
+    description: Quantas coisas rodaram
+  - name: falhou
+    data_type: BOOLEAN
+    description: Se alguma falhou
+    data_tests:
+    - not_null
+- name: fato_quebra
+  description: 'Dado real. Grão: uma vez em que algo que passava começou a falhar'
+  columns:
+  - name: quebra_id
+    data_type: VARCHAR
+    description: Chave
+    data_tests:
+    - unique
+    - not_null
+  - name: repositorio_id
+    data_type: VARCHAR
+    description: Repositório
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_repositorio')
+          field: repositorio_id
+  - name: data_id
+    data_type: DATE
+    description: Dia
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_data')
+          field: data_id
+  - name: fluxo
+    data_type: VARCHAR
+    description: O que falhou
+  - name: tipo
+    data_type: VARCHAR
+    description: "teste, publicação ou segurança"
+  - name: quebrou_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Primeira falha
+  - name: consertada_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Quando voltou a passar
+  - name: minutos
+    data_type: DOUBLE
+    description: Tempo até voltar a passar

@@ -163,3 +163,51 @@ consultas_negadas:
   sql: count(*)
   bom: nenhum
   dax: 'CALCULATE ( COUNTROWS ( fato_consulta ), fato_consulta[resultado] = "negada" )'
+publicacoes:
+  nome: Publicações
+  painel: entregas
+  definicao: Vezes em que um dos meus sites foi ao ar com sucesso. Publicação cancelada porque chegou outra mais nova não conta.
+  tabela: fato_execucao
+  dia: data_id
+  onde: "tipo = 'publicação' AND resultado = 'passou'"
+  sql: count(*)
+  bom: nenhum
+  dax: 'CALCULATE ( COUNTROWS ( fato_execucao ), fato_execucao[tipo] = "publicação", fato_execucao[resultado] = "passou" )'
+minutos_ate_publicar:
+  nome: Da mudança até o ar
+  painel: entregas
+  definicao: Mediana, em minutos, entre fazer a mudança e ela aparecer no site. Mudança que não foi publicada fica de fora.
+  tabela: fato_entrega
+  dia: data_id
+  onde: "minutos IS NOT NULL"
+  sql: median(minutos)
+  unidade: " min"
+  casas: 1
+  bom: menos
+  dax: 'MEDIAN ( fato_entrega[minutos] )'
+mudancas_com_falha:
+  nome: Mudanças com falha
+  painel: entregas
+  definicao: Das mudanças enviadas ao ramo principal, quantas fizeram falhar algum teste, publicação ou conferência de segurança.
+  tabela: fato_entrega
+  dia: data_id
+  sql: 100.0 * avg(CASE WHEN falhou THEN 1 ELSE 0 END)
+  unidade: "%"
+  casas: 1
+  bom: menos
+  dax: |-
+    100 * DIVIDE (
+        CALCULATE ( COUNTROWS ( fato_entrega ), fato_entrega[falhou] = TRUE () ),
+        COUNTROWS ( fato_entrega )
+    )
+minutos_ate_consertar:
+  nome: Tempo até consertar
+  painel: entregas
+  definicao: Mediana, em minutos, entre a primeira falha e a mesma coisa voltar a passar no ramo principal.
+  tabela: fato_quebra
+  dia: data_id
+  onde: "minutos IS NOT NULL"
+  sql: median(minutos)
+  unidade: " min"
+  bom: menos
+  dax: 'MEDIAN ( fato_quebra[minutos] )'

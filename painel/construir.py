@@ -21,7 +21,7 @@ from painel.medidor import Medidor
 AQUI, SAIDA = Path(__file__).parent, RAIZ / "_site"
 MES_INTEIRO = "Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro".split()
 REPO = "https://github.com/anac-borba/armazem-de-dados"
-MENU = [("", "Conclusões"), ("saude", "Saúde dos sites"), ("atendimento", "Atendimento"), ("financas", "Finanças"), ("operacao", "Operação"), ("seguranca", "Segurança"), ("metricas", "Métricas"), ("catalogo", "Catálogo"), ("arquitetura", "Arquitetura")]
+MENU = [("", "Conclusões"), ("saude", "Saúde dos sites"), ("atendimento", "Atendimento"), ("financas", "Finanças"), ("operacao", "Operação"), ("seguranca", "Segurança"), ("entregas", "Entregas"), ("metricas", "Métricas"), ("catalogo", "Catálogo"), ("arquitetura", "Arquitetura")]
 AVISO = "<p class=aviso>Os números são simulados. Os dados saem do código de verdade dos meus projetos, rodando um cenário inventado de julho a dezembro de 2026.</p>"
 
 
@@ -63,11 +63,13 @@ class Site:
 <footer>Feito por <a href="https://anac-borba.github.io">Ana Clara Alcântara</a>. O código, os testes e as decisões estão no <a href="{REPO}">GitHub</a>.</footer></body></html>
 """)
 
-    def cartao(self, nome: str, raiz: str, inicio: date | None = None, fim: date | None = None, **filtros) -> str:
+    def cartao(self, nome: str, raiz: str, inicio: date | None = None, fim: date | None = None, comparar: bool = True, **filtros) -> str:
         m = self.m.metricas[nome]
         agora, antes = self.m.comparar(nome, inicio or self.inicio, fim or self.fim, **filtros)
         f = self.f(nome)
-        if antes is None or agora is None or (antes == 0 and agora == 0):
+        if not comparar:
+            mudou, tom = "ainda sem período anterior completo", ""
+        elif antes is None or agora is None or (antes == 0 and agora == 0):
             mudou, tom = "sem período anterior para comparar", ""
         elif abs(agora - antes) <= 0.05 * antes:
             mudou, tom = f"Ficou parecido: antes era {f(antes)}", ""
@@ -242,6 +244,42 @@ class Site:
 {tabela(["Perfil", "Para quem", "Vê", "Cuidado"], [[p.titulo, p.quem, visiveis(p), cuidado(p)] for p in perfis().values()], True)}</section>"""
         self.pagina("seguranca", "Segurança", corpo, "Alertas de ataque, regras de detecção e controle de quem vê cada dado.")
 
+    def periodo_real(self) -> tuple[date, date, bool]:
+        """Os últimos 7 dias com dado real, e se os 7 anteriores têm movimento bastante para comparar."""
+        fim = self.db.execute("SELECT max(data_id) FROM ouro.fato_execucao").fetchone()[0]
+        inicio = fim - timedelta(days=6)
+        antes = self.db.execute("SELECT count(*) FROM ouro.fato_entrega WHERE data_id BETWEEN ? AND ?", [inicio - timedelta(days=7), inicio - timedelta(days=1)]).fetchone()[0]
+        return inicio, fim, antes >= 20
+
+    def entregas(self) -> None:
+        inicio, fim, comparar = self.periodo_real()
+        lido = self.linhas("SELECT max(_extraido_em AT TIME ZONE 'UTC' - INTERVAL 3 HOUR) AS em, count(*) AS n FROM bronze.github_execucoes")[0]
+        f = self.f("mudancas_com_falha")
+        projetos = self.linhas("""SELECT r.nome, count(*) AS mudancas, 100.0 * avg(e.falhou::INT) AS falhas, median(e.minutos) AS minutos, count(e.publicada_em) AS publicadas
+            FROM ouro.fato_entrega e JOIN ouro.dim_repositorio r USING (repositorio_id) WHERE e.data_id BETWEEN ? AND ? GROUP BY 1 ORDER BY 2 DESC, 1""", inicio, fim)
+        fluxos = self.linhas("""SELECT tipo, sum(minutos) FILTER (resultado = 'passou') / 60 AS passou, coalesce(sum(minutos) FILTER (resultado = 'falhou') / 60, 0) AS falhou, count(*) FILTER (resultado <> 'cancelada') AS n,
+            count(*) FILTER (resultado = 'falhou') AS falhas FROM ouro.fato_execucao WHERE data_id BETWEEN ? AND ? GROUP BY 1 ORDER BY sum(minutos) DESC""", inicio, fim)
+        quebras = self.linhas("""SELECT r.nome, q.fluxo, q.data_id, q.minutos FROM ouro.fato_quebra q JOIN ouro.dim_repositorio r USING (repositorio_id) WHERE q.data_id BETWEEN ? AND ?
+            ORDER BY q.minutos DESC NULLS FIRST LIMIT 8""", inicio, fim)
+        tempo = lambda m: "ainda não" if m is None else f"{numero(m)} min" if m < 90 else f"{numero(m / 60, 1)} horas"
+        piores = [(p["nome"], p["falhas"]) for p in sorted(projetos, key=lambda p: -p["falhas"]) if p["mudancas"] >= 5 and p["falhas"] > 0]
+        desde = max(self.db.execute("SELECT min(data_id) FROM ouro.fato_entrega").fetchone()[0], fim - timedelta(days=29))
+        corpo = f"""<h1>Entregas</h1><p class=abre>Quanto tempo uma mudança leva para ir ao ar, o que quebra e quanto demora para consertar. De {dia(inicio)} a {dia(fim)}, nos meus {len(projetos)} repositórios que mudaram.</p>
+<p class="aviso real"><strong>Dados reais.</strong> Vêm do histórico público do GitHub, lido uma vez por dia. Última leitura: {dia(lido["em"].date())}, às {lido["em"]:%H:%M}, com {numero(lido["n"])} execuções guardadas. Quase tudo é dos últimos dias de dezembro de 2026, quando passei a usar o GitHub Actions em todos os projetos.</p>
+{self.cartoes(["publicacoes", "minutos_ate_publicar", "mudancas_com_falha", "minutos_ate_consertar"], "../", inicio=inicio, fim=fim, comparar=comparar)}
+<section><h2>Publicações por dia</h2>{linha("Publicações por dia", self.m.por_dia("publicacoes", desde, fim), self.f("publicacoes"))}</section>
+<section><h2>Onde as mudanças mais quebram</h2><p>Porcentagem das mudanças que fizeram algum teste, publicação ou conferência falhar. Só entram projetos com cinco mudanças ou mais.</p>{barras(piores, f, {piores[0][0]} if piores else set())}</section>
+<section><h2>Projeto por projeto</h2>{tabela(["Projeto", "Mudanças", "Com falha", "Foram ao ar", "Até o ar"], [[f'<a href="https://github.com/anac-borba/{p["nome"]}">{p["nome"]}</a>', numero(p["mudancas"]), f(p["falhas"]), numero(p["publicadas"]), self.f("minutos_ate_publicar")(p["minutos"]) if p["publicadas"] else "não tem site"] for p in projetos], True)}</section>
+<section><h2>Para onde vai o tempo de máquina</h2><p>Horas de computador do GitHub, separando o que passou do que falhou.</p>{tabela(["Tipo", "Rodadas", "Falharam", "Horas que passaram", "Horas que falharam"], [[x["tipo"].capitalize(), numero(x["n"]), numero(x["falhas"]), numero(x["passou"], 1), numero(x["falhou"], 1)] for x in fluxos], True)}</section>
+<section><h2>O que ficou mais tempo quebrado</h2><p>Da primeira falha até a mesma coisa voltar a passar.</p>{tabela(["Projeto", "O que falhou", "Dia", "Voltou a passar em"], [[q["nome"], escape(q["fluxo"]), dia(q["data_id"]), tempo(q["minutos"])] for q in quebras], True)}</section>
+<section><h2>Como ler</h2><p>As quatro medidas seguem a ideia das métricas DORA, usadas para avaliar equipes de software. Aqui a equipe é uma pessoa só e os projetos são pequenos, então elas servem para comparar um projeto com o outro, e não com uma empresa.</p></section>"""
+        self.pagina("entregas", "Entregas", corpo, "Dados reais do GitHub: tempo até publicar, mudanças com falha e tempo até consertar.")
+
+    def chamada_real(self) -> str:
+        inicio, fim, _ = self.periodo_real()
+        v = lambda n: self.f(n)(self.m.valor(n, inicio, fim))
+        return f"""<section class=chamada><h2>Com dados reais</h2><p>De {dia(inicio)} a {dia(fim)}, publiquei meus sites {v("publicacoes")} vezes. Metade das mudanças foi ao ar em até {v("minutos_ate_publicar").replace(" min", " minuto(s)")}, e {v("mudancas_com_falha")} delas quebraram algo no caminho. Esses números vêm do histórico do GitHub e se atualizam todo dia.</p><p><a href="entregas/">Ver as entregas</a></p></section>"""
+
     def conclusoes(self) -> None:
         por = self.m.por("erros", "projeto", self.inicio, self.fim)
         total = sum(v for _, v in por)
@@ -260,7 +298,7 @@ class Site:
             (f"O mês deve fechar perto de {numero(atual['previsto'], 0, 'R$')}", f"A mesma conta, refeita nos meses que já fecharam, errou {numero(erro, 1, '%')} em média.", "financas/", "Ver as finanças"),
         ]
         corpo = f"""<h1>Quatro sistemas, um armazém</h1><p class=abre>Juntei os dados do Monitor de Erros, do Corpora, do Cora e do Render Farm num só lugar, para responder perguntas que nenhum deles responde sozinho. Estas são as conclusões até {dia(self.fim)}.</p>{AVISO}
-<ol class=conclusoes>{"".join(f'<li><h2>{t}</h2><div><p>{x}</p><p><a href="{c}">{r}</a></p></div></li>' for t, x, c, r in itens)}</ol>"""
+<ol class=conclusoes>{"".join(f'<li><h2>{t}</h2><div><p>{x}</p><p><a href="{c}">{r}</a></p></div></li>' for t, x, c, r in itens)}</ol>{self.chamada_real()}"""
         self.pagina("", "Conclusões", corpo, "Data warehouse e BI dos projetos de Ana Clara Alcântara: três camadas, modelo estrela, contratos de dados e painéis.")
 
     def metricas(self) -> None:
@@ -311,15 +349,15 @@ def caixa(x: int, y: int, larg: int, titulo: str, sub: str = "", forte: bool = F
 
 
 CAMINHO = (
-    '<svg class=desenho viewBox="0 0 960 300" role=img aria-label="Quatro sistemas entram pela camada bronze, passam por prata e ouro e chegam aos painéis e ao Power BI"><path d="M170 37H200V147H226M170 105H200M170 173H200V147M170 241H200V147M380 147H410M564 147H594M748 147H770V71H792M770 147H792M770 147V223H792M303 174V226" />'
-    + "".join(caixa(0, 10 + i * 68, 170, n, s) for i, (n, s) in enumerate([("Monitor de Erros", "de hora em hora"), ("Corpora", "todo dia"), ("Cora (demonstração)", "toda semana"), ("Render Farm", "mudanças do dia")]))
+    '<svg class=desenho viewBox="0 0 960 346" role=img aria-label="Cinco sistemas entram pela camada bronze, passam por prata e ouro e chegam aos painéis e ao Power BI"><path d="M170 37H200V147H226M170 105H200M170 173H200V147M170 241H200V147M170 309H200V147M380 147H410M564 147H594M748 147H770V71H792M770 147H792M770 147V223H792M303 174V226" />'
+    + "".join(caixa(0, 10 + i * 68, 170, n, s) for i, (n, s) in enumerate([("Monitor de Erros", "de hora em hora"), ("Corpora", "todo dia"), ("Cora (demonstração)", "toda semana"), ("Render Farm", "mudanças do dia"), ("GitHub, dado real", "todo dia")]))
     + caixa(226, 120, 154, "Bronze", "contrato conferido") + caixa(226, 226, 154, "Quarentena", "linha e motivo") + caixa(410, 120, 154, "Prata", "limpo e sem repetir") + caixa(594, 120, 154, "Ouro", "modelo estrela", True)
     + caixa(792, 44, 168, "Painéis", "este site") + caixa(792, 120, 168, "Power BI", "arquivos e medidas") + caixa(792, 196, 168, "Catálogo", "campos e prazos") + "</svg>"
 )
-FATOS = [("fato_ocorrencia", ["dim_projeto", "dim_versao", "dim_erro", "dim_navegador"]), ("fato_ciclo_erro", ["dim_erro", "dim_projeto"]), ("fato_uso_guia", ["dim_guia"]), ("fato_transacao", ["dim_estabelecimento"]), ("fato_tentativa", ["dim_maquina", "dim_trabalho"]), ("fato_acesso", []), ("fato_consulta", []), ("fato_alerta", ["dim_regra"])]
-ESTRELA = '<svg class=desenho viewBox="0 0 960 634" role=img aria-label="Oito fatos ligados à dimensão de data; três deles ligados também à dimensão de módulo">' + "".join(
+FATOS = [("fato_ocorrencia", ["dim_projeto", "dim_versao", "dim_erro", "dim_navegador"]), ("fato_ciclo_erro", ["dim_erro", "dim_projeto"]), ("fato_uso_guia", ["dim_guia"]), ("fato_transacao", ["dim_estabelecimento"]), ("fato_tentativa", ["dim_maquina", "dim_trabalho"]), ("fato_acesso", []), ("fato_consulta", []), ("fato_alerta", ["dim_regra"]), ("fato_execucao", ["dim_repositorio"]), ("fato_entrega", ["dim_repositorio"]), ("fato_quebra", ["dim_repositorio"])]
+ESTRELA = '<svg class=desenho viewBox="0 0 960 868" role=img aria-label="Onze fatos ligados à dimensão de data; três deles ligados também à dimensão de módulo">' + "".join(
     f'<path d="M470 {37 + i * 78}H500" />{"" if i > 2 else f"<path d=\"M150,115H190V{37 + i * 78}H270\" />"}<path d="M150,271H210V{43 + i * 78}H270" />'
-    + caixa(270, 10 + i * 78, 200, f, {"fato_ocorrencia": "uma ocorrência", "fato_ciclo_erro": "de aberto a resolvido", "fato_uso_guia": "uma pergunta ou nota", "fato_transacao": "uma transação", "fato_tentativa": "uma tentativa", "fato_acesso": "uma entrada ou recusa", "fato_consulta": "uma consulta", "fato_alerta": "um alerta"}[f], True)
+    + caixa(270, 10 + i * 78, 200, f, {"fato_ocorrencia": "uma ocorrência", "fato_ciclo_erro": "de aberto a resolvido", "fato_uso_guia": "uma pergunta ou nota", "fato_transacao": "uma transação", "fato_tentativa": "uma tentativa", "fato_acesso": "uma entrada ou recusa", "fato_consulta": "uma consulta", "fato_alerta": "um alerta", "fato_execucao": "um teste ou publicação", "fato_entrega": "uma mudança enviada", "fato_quebra": "de falhar a passar"}[f], True)
     + f'<text x=512 y={42 + i * 78}>{", ".join(ds)}</text>'
     for i, (f, ds) in enumerate(FATOS)
 ) + caixa(0, 88, 150, "dim_modulo", "compartilhada") + caixa(0, 244, 150, "dim_data", "compartilhada") + "</svg>"
@@ -333,7 +371,7 @@ def construir() -> int:
         shutil.copy(AQUI / a, SAIDA / a)
     with duckdb.connect(str(RAIZ / "dados/armazem.duckdb"), read_only=True) as db:
         s = Site(db)
-        for p in (s.conclusoes, s.saude, s.atendimento, s.financas, s.operacao, s.seguranca, s.metricas, s.catalogo, s.arquitetura):
+        for p in (s.conclusoes, s.saude, s.atendimento, s.financas, s.operacao, s.seguranca, s.entregas, s.metricas, s.catalogo, s.arquitetura):
             p()
     pacote = RAIZ / "dados/powerbi"
     if pacote.exists():

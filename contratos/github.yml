@@ -1,0 +1,38 @@
+fonte: github
+sistema: GitHub
+repositorio: https://github.com/anac-borba
+dona: Ana Clara Alcântara
+atualizacao: uma vez por dia
+real: true
+tabelas:
+  execucoes:
+    descricao: Cada vez que o GitHub testou, conferiu ou publicou um dos meus projetos. Só entra o que já terminou.
+    grao: uma tentativa de uma execução
+    chave: [execucao_id, tentativa]
+    guarda: sem prazo, porque não tem dado pessoal
+    campos:
+      execucao_id: {tipo: BIGINT, obrigatorio: true, descricao: Número da execução no GitHub}
+      tentativa: {tipo: BIGINT, obrigatorio: true, descricao: Quantas vezes já rodou}
+      repositorio: {tipo: VARCHAR, obrigatorio: true, descricao: Nome do repositório}
+      fluxo: {tipo: VARCHAR, obrigatorio: true, descricao: Nome do que rodou}
+      evento: {tipo: VARCHAR, obrigatorio: true, descricao: "O que fez rodar, como envio ou horário marcado"}
+      ramo: {tipo: VARCHAR, descricao: Ramo do código}
+      mudanca: {tipo: VARCHAR, obrigatorio: true, descricao: Código da mudança}
+      mudanca_em: {tipo: TIMESTAMPTZ, descricao: Quando a mudança foi feita}
+      comecou_em: {tipo: TIMESTAMPTZ, obrigatorio: true, descricao: Início}
+      terminou_em: {tipo: TIMESTAMPTZ, obrigatorio: true, descricao: Fim}
+      resultado: {tipo: VARCHAR, obrigatorio: true, descricao: "success, failure, cancelled ou outro do GitHub"}
+    regras:
+      terminou antes de começar: "terminou_em >= comecou_em"
+  mudancas:
+    descricao: Cada mudança no ramo principal. O texto e o nome de quem fez não são guardados.
+    grao: uma mudança
+    chave: [mudanca]
+    guarda: sem prazo, porque não tem dado pessoal
+    campos:
+      mudanca: {tipo: VARCHAR, obrigatorio: true, descricao: Código da mudança}
+      repositorio: {tipo: VARCHAR, obrigatorio: true, descricao: Nome do repositório}
+      feita_em: {tipo: TIMESTAMPTZ, obrigatorio: true, descricao: Instante}
+      autor: {tipo: VARCHAR, obrigatorio: true, descricao: pessoa ou robô}
+    regras:
+      autor desconhecido: "autor IN ('pessoa', 'robô')"

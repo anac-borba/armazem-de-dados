@@ -34,6 +34,10 @@ sources:
     description: Quem abriu ou tentou abrir o painel do Monitor.
   - name: armazem_consultas
     description: Consultas feitas pela porta de acesso, liberadas ou negadas.
+  - name: github_execucoes
+    description: Dado real. Cada vez que o GitHub testou, conferiu ou publicou um projeto.
+  - name: github_mudancas
+    description: Dado real. Cada mudança no ramo principal.
   - name: quarentena
     description: Linhas que não cumpriram o contrato, com o motivo
   - name: _lotes

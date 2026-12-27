@@ -16,6 +16,7 @@ DIMENSOES = {
     "maquina": ("dim_maquina", "maquina_id", "maquina"),
     "categoria": ("dim_estabelecimento", "estabelecimento_id", "categoria"),
     "sistema": ("dim_navegador", "navegador_id", "sistema"),
+    "repositorio": ("dim_repositorio", "repositorio_id", "nome"),
     "erro": ("dim_erro", "erro_id", "mensagem"),
 }
 
