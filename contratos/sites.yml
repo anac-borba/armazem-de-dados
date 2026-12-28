@@ -1,0 +1,38 @@
+fonte: sites
+sistema: Monitor de Erros, no ar
+repositorio: https://github.com/anac-borba/monitor-de-erros
+dona: Ana Clara Alcântara
+atualizacao: uma vez por dia
+real: true
+tabelas:
+  leituras:
+    descricao: Cada site vigiado, a cada leitura. Mostra que o site estava sendo olhado, mesmo nos dias sem erro.
+    grao: um site numa leitura
+    chave: [site, _extraido_em]
+    guarda: sem prazo, porque não tem dado pessoal
+    campos:
+      site: {tipo: VARCHAR, obrigatorio: true, descricao: Nome curto do site}
+      nome: {tipo: VARCHAR, obrigatorio: true, descricao: Nome do site}
+      repositorio: {tipo: VARCHAR, obrigatorio: true, descricao: Repositório no GitHub}
+      erros: {tipo: BIGINT, obrigatorio: true, descricao: Erros diferentes guardados no Monitor}
+    regras:
+      contagem negativa: "erros >= 0"
+  erros:
+    descricao: Retrato de cada erro que mudou desde a leitura anterior. A mensagem, o endereço e o ponto do código não saem do Monitor.
+    grao: um erro numa leitura
+    chave: [erro, _extraido_em]
+    guarda: sem prazo, porque não tem dado pessoal
+    campos:
+      erro: {tipo: VARCHAR, obrigatorio: true, descricao: Código do erro}
+      site: {tipo: VARCHAR, obrigatorio: true, descricao: Nome curto do site}
+      tipo: {tipo: VARCHAR, obrigatorio: true, descricao: "Tipo do erro, como TypeError. O que foge do padrão vira Outro"}
+      situacao: {tipo: VARCHAR, obrigatorio: true, descricao: "aberto, resolvido ou ignorado"}
+      vezes: {tipo: BIGINT, obrigatorio: true, descricao: Quantas vezes aconteceu}
+      pessoas: {tipo: BIGINT, obrigatorio: true, descricao: "Quantas pessoas viram, nos sites que contam"}
+      primeira_vez_em: {tipo: TIMESTAMPTZ, obrigatorio: true, descricao: Primeira vez}
+      ultima_vez_em: {tipo: TIMESTAMPTZ, obrigatorio: true, descricao: Última vez}
+      resolvido_em: {tipo: TIMESTAMPTZ, descricao: Quando foi marcado como resolvido}
+      voltou_em: {tipo: TIMESTAMPTZ, descricao: Quando voltou depois de resolvido}
+    regras:
+      última vez antes da primeira: "ultima_vez_em >= primeira_vez_em"
+      situação desconhecida: "situacao IN ('aberto', 'resolvido', 'ignorado')"

@@ -8,6 +8,7 @@ import urllib.parse
 import urllib.request
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from armazem.contratos import RAIZ
 
@@ -41,16 +42,16 @@ def mudanca(repositorio: str, x: dict) -> dict:
     return {"mudanca": x["sha"], "repositorio": repositorio, "feita_em": x["commit"]["committer"]["date"], "autor": "robô" if robo else "pessoa"}
 
 
-def guardadas(tabela: str) -> list[dict]:
-    return [json.loads(linha) for a in sorted((HISTORICO / tabela).glob("*.jsonl")) for linha in a.read_text().splitlines()]
+def guardadas(tabela: str, historico: Path | None = None) -> list[dict]:
+    return [json.loads(linha) for a in sorted(((historico or HISTORICO) / tabela).glob("*.jsonl")) for linha in a.read_text().splitlines()]
 
 
-def guardar(tabela: str, novas: list[dict], agora: datetime) -> None:
+def guardar(tabela: str, novas: list[dict], agora: datetime, historico: Path | None = None) -> None:
     if not novas:
         return
     texto = agora.strftime("%Y-%m-%dT%H:%M:%SZ")
-    lote = hashlib.sha256(f"github.{tabela}.{texto}".encode()).hexdigest()[:10]
-    pasta = HISTORICO / tabela
+    lote = hashlib.sha256(f"{(historico or HISTORICO).name}.{tabela}.{texto}".encode()).hexdigest()[:10]
+    pasta = (historico or HISTORICO) / tabela
     pasta.mkdir(parents=True, exist_ok=True)
     with (pasta / f"{texto[:7]}.jsonl").open("a") as f:
         f.writelines(json.dumps({"_extraido_em": texto, "_lote": lote, **x}, ensure_ascii=False) + "\n" for x in novas)

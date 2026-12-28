@@ -9,7 +9,7 @@ Data warehouse e BI que juntam quatro dos meus projetos: [Monitor de Erros](http
 Cada sistema responde sobre si. O armazém responde o que nenhum deles sabe sozinho, como quantas perguntas a mais chegam no suporte quando uma parte do site quebra.
 
 > [!NOTE]
-> A página de [entregas](https://anac-borba.github.io/armazem-de-dados/entregas/) usa dados reais do GitHub. O resto é simulado. O volume real dos meus projetos é pequeno, então rodo o código de verdade de cada um (o Monitor recebe os erros, a busca do Corpora responde as perguntas, o agendador do Render Farm distribui as tarefas) sobre um cenário inventado de julho a dezembro de 2026. Nenhum dado de cliente ou de banco entra aqui.
+> A página de [entregas](https://anac-borba.github.io/armazem-de-dados/entregas/) usa dados reais do GitHub e dos meus sites no ar. O resto é simulado. O volume real dos meus projetos é pequeno, então rodo o código de verdade de cada um (o Monitor recebe os erros, a busca do Corpora responde as perguntas, o agendador do Render Farm distribui as tarefas) sobre um cenário inventado de julho a dezembro de 2026. Nenhum dado de cliente ou de banco entra aqui.
 
 ## Como funciona
 
@@ -32,6 +32,7 @@ flowchart LR
 - **Captura de mudanças.** O Render Farm só guarda a situação atual de cada tarefa. Um gatilho registra cada mudança, e assim as tentativas perdidas aparecem.
 - **Dicionário de métricas.** Cada número tem uma definição só, usada pelos painéis e pelo Power BI.
 - **Dado real todo dia.** O histórico de testes e publicações dos meus 16 repositórios chega do GitHub uma vez por dia e alimenta a página de [entregas](https://anac-borba.github.io/armazem-de-dados/entregas/). Fica separado do que é simulado.
+- **Da publicação ao erro.** As contagens do [Monitor de Erros](https://github.com/anac-borba/monitor-de-erros) nos meus 13 sites chegam da AWS e cada erro novo é ligado à última publicação do mesmo site. Sem chave guardada e sem o texto do erro ([decisão 10](docs/decisoes/0010-erros-reais-sem-chave-guardada.md)).
 - **Alertas de segurança.** Sete regras procuram ataques no histórico de acessos, inclusive os divididos entre muitos endereços, que o bloqueio do Monitor não vê.
 - **Porta de acesso.** Cada perfil consulta uma cópia só com o que pode ver, e toda consulta fica registrada.
 - **LGPD.** Catálogo com sensibilidade e prazo de cada campo, e um comando que esquece uma pessoa em todas as camadas.
@@ -45,7 +46,7 @@ flowchart LR
 - As regras acham os oito ataques plantados no cenário.
 - Doze jeitos de contornar a porta de acesso são recusados.
 
-São 129 testes do modelo e 30 da carga, do acesso e da leitura do GitHub. Com um milhão de erros e 1,8 milhão de linhas, os mesmos testes do modelo passam: a carga leva 3,5 segundos, e a montagem com os testes leva 9,7, numa máquina de dois núcleos.
+São 144 testes do modelo e 34 da carga, do acesso e das leituras reais. Com um milhão de erros e 1,8 milhão de linhas, os mesmos testes do modelo passam: a carga leva 3,5 segundos, e a montagem com os testes leva 9,7, numa máquina de dois núcleos.
 
 ## Rodar
 
@@ -65,7 +66,7 @@ Para testar com um milhão de erros, rode `ESCALA=70 npm run simular`. Leva algu
 | --- | --- |
 | [`contratos/`](contratos) | O combinado com cada origem: campos, regras, sensibilidade e prazo |
 | [`fontes/`](fontes) | A extração de cada sistema e o cenário simulado |
-| [`historico/`](historico) | O que já veio do GitHub, dia a dia |
+| [`historico/`](historico) | O que já veio do GitHub e do Monitor, dia a dia |
 | [`armazem/`](armazem) | A carga, a quarentena, os prazos e a porta de acesso |
 | [`transformacao/`](transformacao) | O projeto dbt |
 | [`painel/`](painel) | O dicionário de métricas e o site |

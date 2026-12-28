@@ -1,0 +1,1 @@
+select 1 from (select count(*) as n, coalesce(sum(vezes), 0) as vezes from {{ ref('fato_erro_no_ar') }}) f, (select count(distinct erro) as n from {{ source('bronze', 'sites_erros') }}) b where f.n <> b.n or f.vezes < f.n

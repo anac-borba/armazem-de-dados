@@ -39,12 +39,12 @@ def motivo(tabela: Tabela) -> str:
 
 def carregar_tabela(db: duckdb.DuckDBPyConnection, tabela: Tabela, chegada: Path) -> tuple[int, int, int]:
     arquivos = sorted((chegada / tabela.fonte / tabela.nome).glob("*.jsonl"))
-    if not arquivos:
-        return 0, 0, 0
-    conferir_formato(tabela, arquivos)
     campos = list(tabela.campos)
     colunas = {**{c: d["tipo"] for c, d in tabela.campos.items()}, "_extraido_em": "TIMESTAMPTZ", "_lote": "VARCHAR"}
     db.execute(f"CREATE TABLE IF NOT EXISTS {tabela.destino} ({', '.join(f'{c} {t}' for c, t in colunas.items())}, _carregado_em TIMESTAMPTZ)")
+    if not arquivos:
+        return 0, 0, 0
+    conferir_formato(tabela, arquivos)
     tipos = ", ".join(f"{c}: '{t}'" for c, t in colunas.items())
     db.execute(
         f"""CREATE OR REPLACE TEMP TABLE novas AS

@@ -38,6 +38,10 @@ sources:
     description: Dado real. Cada vez que o GitHub testou, conferiu ou publicou um projeto.
   - name: github_mudancas
     description: Dado real. Cada mudança no ramo principal.
+  - name: sites_leituras
+    description: Dado real. Cada site vigiado pelo Monitor, a cada leitura.
+  - name: sites_erros
+    description: Dado real. Retrato de cada erro dos sites no ar que mudou desde a leitura anterior.
   - name: quarentena
     description: Linhas que não cumpriram o contrato, com o motivo
   - name: _lotes

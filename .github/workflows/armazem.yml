@@ -12,8 +12,8 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions: {contents: write}
-    outputs: {versao: "${{ steps.guardar.outputs.versao }}"}
+    permissions: {contents: write, id-token: write}
+    outputs: {versao: "${{ steps.guardar.outputs.versao }}", sites: "${{ steps.entrar.outcome == 'failure' && 'failure' || steps.sites.outcome }}"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -22,13 +22,26 @@ jobs:
       - name: Buscar o que aconteceu desde a última leitura
         run: python -m fontes.github
         env: {GITHUB_TOKEN: "${{ github.token }}"}
+      - name: Entrar na AWS sem chave guardada
+        id: entrar
+        if: vars.MONITOR_PAPEL != ''
+        continue-on-error: true
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with: {role-to-assume: "${{ vars.MONITOR_PAPEL }}", aws-region: "${{ vars.MONITOR_REGIAO || 'us-east-2' }}"}
+      - name: Buscar as contagens do Monitor de Erros
+        id: sites
+        if: steps.entrar.outcome == 'success'
+        continue-on-error: true
+        run: |
+          aws lambda invoke --function-name monitor-de-erros-exportar "$RUNNER_TEMP/sites.json" > /dev/null
+          python -m fontes.sites "$RUNNER_TEMP/sites.json"
       - name: Guardar no repositório
         id: guardar
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add historico
-          git diff --cached --quiet || { git commit -qm "Histórico do GitHub até $(date -u +%d/%m/%Y)"; git push; }
+          git diff --cached --quiet || { git commit -qm "Histórico real até $(date -u +%d/%m/%Y)"; git push; }
           echo "versao=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
   montar:
     needs: historico
@@ -60,3 +73,10 @@ jobs:
     steps:
       - id: pages
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  conferir-monitor:
+    needs: [historico, montar]
+    if: ${{ !cancelled() && needs.historico.outputs.sites == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: echo "A leitura do Monitor de Erros falhou. O resto foi atualizado." && exit 1

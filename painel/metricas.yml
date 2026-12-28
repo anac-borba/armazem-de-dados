@@ -211,3 +211,28 @@ minutos_ate_consertar:
   unidade: " min"
   bom: menos
   dax: 'MEDIAN ( fato_quebra[minutos] )'
+erros_no_ar:
+  nome: Erros novos no ar
+  painel: entregas
+  definicao: Erros diferentes que apareceram pela primeira vez num dos meus sites. Os que marquei como ignorados, como os de teste, não contam.
+  tabela: fato_erro_no_ar
+  dia: data_id
+  onde: "situacao <> 'ignorado'"
+  sql: count(*)
+  bom: menos
+  dax: 'CALCULATE ( COUNTROWS ( fato_erro_no_ar ), fato_erro_no_ar[situacao] <> "ignorado" )'
+erros_depois_de_publicar:
+  nome: Erros logo depois de publicar
+  painel: entregas
+  definicao: Dos erros novos, quantos apareceram nas 24 horas depois de uma publicação do mesmo site. Aponta a suspeita, e não a prova.
+  tabela: fato_erro_no_ar
+  dia: data_id
+  onde: "situacao <> 'ignorado'"
+  sql: 100.0 * avg(CASE WHEN entrega_id IS NOT NULL THEN 1 ELSE 0 END)
+  unidade: "%"
+  bom: menos
+  dax: |-
+    100 * DIVIDE (
+        CALCULATE ( COUNTROWS ( fato_erro_no_ar ), fato_erro_no_ar[situacao] <> "ignorado", NOT ISBLANK ( fato_erro_no_ar[entrega_id] ) ),
+        CALCULATE ( COUNTROWS ( fato_erro_no_ar ), fato_erro_no_ar[situacao] <> "ignorado" )
+    )

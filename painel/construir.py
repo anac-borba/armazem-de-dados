@@ -272,8 +272,23 @@ class Site:
 <section><h2>Projeto por projeto</h2>{tabela(["Projeto", "Mudanças", "Com falha", "Foram ao ar", "Até o ar"], [[f'<a href="https://github.com/anac-borba/{p["nome"]}">{p["nome"]}</a>', numero(p["mudancas"]), f(p["falhas"]), numero(p["publicadas"]), self.f("minutos_ate_publicar")(p["minutos"]) if p["publicadas"] else "não tem site"] for p in projetos], True)}</section>
 <section><h2>Para onde vai o tempo de máquina</h2><p>Horas de computador do GitHub, separando o que passou do que falhou.</p>{tabela(["Tipo", "Rodadas", "Falharam", "Horas que passaram", "Horas que falharam"], [[x["tipo"].capitalize(), numero(x["n"]), numero(x["falhas"]), numero(x["passou"], 1), numero(x["falhou"], 1)] for x in fluxos], True)}</section>
 <section><h2>O que ficou mais tempo quebrado</h2><p>Da primeira falha até a mesma coisa voltar a passar.</p>{tabela(["Projeto", "O que falhou", "Dia", "Voltou a passar em"], [[q["nome"], escape(q["fluxo"]), dia(q["data_id"]), tempo(q["minutos"])] for q in quebras], True)}</section>
-<section><h2>Como ler</h2><p>As quatro medidas seguem a ideia das métricas DORA, usadas para avaliar equipes de software. Aqui a equipe é uma pessoa só e os projetos são pequenos, então elas servem para comparar um projeto com o outro, e não com uma empresa.</p></section>"""
+{self.erros_no_ar(inicio, fim)}<section><h2>Como ler</h2><p>As quatro primeiras medidas seguem a ideia das métricas DORA, usadas para avaliar equipes de software. Aqui a equipe é uma pessoa só e os projetos são pequenos, então elas servem para comparar um projeto com o outro, e não com uma empresa.</p></section>"""
         self.pagina("entregas", "Entregas", corpo, "Dados reais do GitHub: tempo até publicar, mudanças com falha e tempo até consertar.")
+
+    def erros_no_ar(self, inicio: date, fim: date) -> str:
+        v = self.linhas("SELECT count(DISTINCT site) AS sites, min(data_id) AS desde, max(data_id) AS ate FROM ouro.fato_vigia")[0]
+        if not v["sites"]:
+            return ""
+        fim = max(fim, v["ate"])
+        erros = self.linhas("""SELECT e.site, e.tipo, e.data_id, e.vezes, e.situacao, e.voltou, e.minutos_depois, e.repositorio_id, p.mudanca
+            FROM ouro.fato_erro_no_ar e LEFT JOIN ouro.fato_entrega p USING (entrega_id) WHERE e.situacao <> 'ignorado' ORDER BY e.primeira_vez_em DESC LIMIT 10""")
+        depois = lambda e: "não" if not e["mudanca"] else f'<a href="https://github.com/anac-borba/{e["repositorio_id"]}/commit/{e["mudanca"]}">{e["mudanca"]}</a>, {numero(e["minutos_depois"]) + " min" if e["minutos_depois"] < 90 else numero(e["minutos_depois"] / 60, 1) + " horas"} depois'
+        olhados = f'O <a href="https://github.com/anac-borba/monitor-de-erros">Monitor de Erros</a> vigia {numero(v["sites"])} sites meus, e o armazém lê a contagem dele desde {dia(v["desde"])}.'
+        corpo = (self.cartoes(["erros_no_ar", "erros_depois_de_publicar"], "../", inicio=inicio, fim=fim, comparar=False)
+            + tabela(["Site", "Erro", "Primeira vez", "Vezes", "Veio logo depois de publicar?", "Situação"], [[escape(e["site"]), escape(e["tipo"]), dia(e["data_id"]), numero(e["vezes"]), depois(e), "voltou" if e["voltou"] and e["situacao"] == "aberto" else e["situacao"]] for e in erros], True)
+            ) if erros else "<p>Nenhum erro apareceu até a última leitura.</p>"
+        return f"""<section><h2>Erros depois de publicar</h2><p>{olhados} Cada erro novo é comparado com a última publicação do mesmo site: se veio nas 24 horas seguintes, ela é a primeira suspeita. O texto do erro fica no Monitor.</p>{corpo}</section>
+"""
 
     def chamada_real(self) -> str:
         inicio, fim, _ = self.periodo_real()
@@ -349,15 +364,15 @@ def caixa(x: int, y: int, larg: int, titulo: str, sub: str = "", forte: bool = F
 
 
 CAMINHO = (
-    '<svg class=desenho viewBox="0 0 960 346" role=img aria-label="Cinco sistemas entram pela camada bronze, passam por prata e ouro e chegam aos painéis e ao Power BI"><path d="M170 37H200V147H226M170 105H200M170 173H200V147M170 241H200V147M170 309H200V147M380 147H410M564 147H594M748 147H770V71H792M770 147H792M770 147V223H792M303 174V226" />'
-    + "".join(caixa(0, 10 + i * 68, 170, n, s) for i, (n, s) in enumerate([("Monitor de Erros", "de hora em hora"), ("Corpora", "todo dia"), ("Cora (demonstração)", "toda semana"), ("Render Farm", "mudanças do dia"), ("GitHub, dado real", "todo dia")]))
+    '<svg class=desenho viewBox="0 0 960 414" role=img aria-label="Seis origens entram pela camada bronze, passam por prata e ouro e chegam aos painéis e ao Power BI"><path d="M170 37H200V147H226M170 105H200M170 173H200V147M170 241H200V147M170 309H200V147M170 377H200V147M380 147H410M564 147H594M748 147H770V71H792M770 147H792M770 147V223H792M303 174V226" />'
+    + "".join(caixa(0, 10 + i * 68, 170, n, s) for i, (n, s) in enumerate([("Monitor de Erros", "de hora em hora"), ("Corpora", "todo dia"), ("Cora (demonstração)", "toda semana"), ("Render Farm", "mudanças do dia"), ("GitHub, dado real", "todo dia"), ("Sites no ar, real", "todo dia")]))
     + caixa(226, 120, 154, "Bronze", "contrato conferido") + caixa(226, 226, 154, "Quarentena", "linha e motivo") + caixa(410, 120, 154, "Prata", "limpo e sem repetir") + caixa(594, 120, 154, "Ouro", "modelo estrela", True)
     + caixa(792, 44, 168, "Painéis", "este site") + caixa(792, 120, 168, "Power BI", "arquivos e medidas") + caixa(792, 196, 168, "Catálogo", "campos e prazos") + "</svg>"
 )
-FATOS = [("fato_ocorrencia", ["dim_projeto", "dim_versao", "dim_erro", "dim_navegador"]), ("fato_ciclo_erro", ["dim_erro", "dim_projeto"]), ("fato_uso_guia", ["dim_guia"]), ("fato_transacao", ["dim_estabelecimento"]), ("fato_tentativa", ["dim_maquina", "dim_trabalho"]), ("fato_acesso", []), ("fato_consulta", []), ("fato_alerta", ["dim_regra"]), ("fato_execucao", ["dim_repositorio"]), ("fato_entrega", ["dim_repositorio"]), ("fato_quebra", ["dim_repositorio"])]
-ESTRELA = '<svg class=desenho viewBox="0 0 960 868" role=img aria-label="Onze fatos ligados à dimensão de data; três deles ligados também à dimensão de módulo">' + "".join(
+FATOS = [("fato_ocorrencia", ["dim_projeto", "dim_versao", "dim_erro", "dim_navegador"]), ("fato_ciclo_erro", ["dim_erro", "dim_projeto"]), ("fato_uso_guia", ["dim_guia"]), ("fato_transacao", ["dim_estabelecimento"]), ("fato_tentativa", ["dim_maquina", "dim_trabalho"]), ("fato_acesso", []), ("fato_consulta", []), ("fato_alerta", ["dim_regra"]), ("fato_execucao", ["dim_repositorio"]), ("fato_entrega", ["dim_repositorio"]), ("fato_quebra", ["dim_repositorio"]), ("fato_vigia", ["dim_repositorio"]), ("fato_erro_no_ar", ["dim_repositorio", "fato_entrega"])]
+ESTRELA = '<svg class=desenho viewBox="0 0 960 1024" role=img aria-label="Treze fatos ligados à dimensão de data; três deles ligados também à dimensão de módulo">' + "".join(
     f'<path d="M470 {37 + i * 78}H500" />{"" if i > 2 else f"<path d=\"M150,115H190V{37 + i * 78}H270\" />"}<path d="M150,271H210V{43 + i * 78}H270" />'
-    + caixa(270, 10 + i * 78, 200, f, {"fato_ocorrencia": "uma ocorrência", "fato_ciclo_erro": "de aberto a resolvido", "fato_uso_guia": "uma pergunta ou nota", "fato_transacao": "uma transação", "fato_tentativa": "uma tentativa", "fato_acesso": "uma entrada ou recusa", "fato_consulta": "uma consulta", "fato_alerta": "um alerta", "fato_execucao": "um teste ou publicação", "fato_entrega": "uma mudança enviada", "fato_quebra": "de falhar a passar"}[f], True)
+    + caixa(270, 10 + i * 78, 200, f, {"fato_ocorrencia": "uma ocorrência", "fato_ciclo_erro": "de aberto a resolvido", "fato_uso_guia": "uma pergunta ou nota", "fato_transacao": "uma transação", "fato_tentativa": "uma tentativa", "fato_acesso": "uma entrada ou recusa", "fato_consulta": "uma consulta", "fato_alerta": "um alerta", "fato_execucao": "um teste ou publicação", "fato_entrega": "uma mudança enviada", "fato_quebra": "de falhar a passar", "fato_vigia": "um site num dia", "fato_erro_no_ar": "um erro diferente"}[f], True)
     + f'<text x=512 y={42 + i * 78}>{", ".join(ds)}</text>'
     for i, (f, ds) in enumerate(FATOS)
 ) + caixa(0, 88, 150, "dim_modulo", "compartilhada") + caixa(0, 244, 150, "dim_data", "compartilhada") + "</svg>"

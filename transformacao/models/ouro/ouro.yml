@@ -914,3 +914,111 @@ models:
   - name: minutos
     data_type: DOUBLE
     description: Tempo até voltar a passar
+- name: fato_vigia
+  description: 'Dado real. Grão: um site vigiado pelo Monitor num dia'
+  columns:
+  - name: vigia_id
+    data_type: VARCHAR
+    description: Chave
+    data_tests:
+    - unique
+    - not_null
+  - name: repositorio_id
+    data_type: VARCHAR
+    description: Repositório
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_repositorio')
+          field: repositorio_id
+  - name: data_id
+    data_type: DATE
+    description: Dia da leitura
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_data')
+          field: data_id
+  - name: site
+    data_type: VARCHAR
+    description: Nome do site
+  - name: erros
+    data_type: BIGINT
+    description: Erros diferentes guardados no Monitor
+  - name: leituras
+    data_type: BIGINT
+    description: Leituras no dia
+- name: fato_erro_no_ar
+  description: 'Dado real. Grão: um erro diferente num dos meus sites'
+  columns:
+  - name: erro_id
+    data_type: VARCHAR
+    description: Código do erro
+    data_tests:
+    - unique
+    - not_null
+  - name: repositorio_id
+    data_type: VARCHAR
+    description: Repositório
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_repositorio')
+          field: repositorio_id
+  - name: data_id
+    data_type: DATE
+    description: Dia da primeira vez
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_data')
+          field: data_id
+  - name: entrega_id
+    data_type: VARCHAR
+    description: Última publicação antes do erro, se foi nas 24 horas anteriores
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('fato_entrega')
+          field: entrega_id
+  - name: site
+    data_type: VARCHAR
+    description: Nome do site
+  - name: tipo
+    data_type: VARCHAR
+    description: Tipo do erro
+  - name: situacao
+    data_type: VARCHAR
+    description: "aberto, resolvido ou ignorado"
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - aberto
+          - resolvido
+          - ignorado
+  - name: vezes
+    data_type: BIGINT
+    description: Quantas vezes aconteceu
+  - name: pessoas
+    data_type: BIGINT
+    description: Quantas pessoas viram
+  - name: primeira_vez_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Primeira vez
+  - name: ultima_vez_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Última vez
+  - name: resolvido_em
+    data_type: TIMESTAMP WITH TIME ZONE
+    description: Quando foi resolvido
+  - name: voltou
+    data_type: BOOLEAN
+    description: Se voltou depois de resolvido
+  - name: minutos_depois
+    data_type: DOUBLE
+    description: Da publicação até o erro

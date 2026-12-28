@@ -25,7 +25,7 @@ def principal() -> None:
             consultas.append(f'// {m["name"]}\nlet\n    Arquivo = Csv.Document(File.Contents(Pasta & "\\{m["name"]}.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),\n    Cabecalho = Table.PromoteHeaders(Arquivo, [PromoteAllScalars = true]),\n    Tipos = Table.TransformColumnTypes(Cabecalho, {{{tipos}}}, "en-US")\nin\n    Tipos\n')
             for c in m["columns"]:
                 for t in c.get("data_tests", []):
-                    if isinstance(t, dict) and "relationships" in t and m["name"].startswith("fato_"):
+                    if isinstance(t, dict) and "relationships" in t and m["name"].startswith("fato_") and "dim_" in t["relationships"]["arguments"]["to"]:
                         a = t["relationships"]["arguments"]
                         destino = re.search(r"'(\w+)'", a["to"]).group(1)
                         relacoes.append((m["name"], c["name"], destino, a["field"], "inativa" if c["name"] == "resolvido_data_id" else "ativa"))
