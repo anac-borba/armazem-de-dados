@@ -1,6 +1,7 @@
 -r ../requirements.txt
 dagster==1.13.35
 dagster-dbt==0.29.35
+tqdm>=4.67
 protobuf>=6.0,<7.0
 grpcio-health-checking<1.80
 pyiceberg[sql-sqlite,pyarrow,pyiceberg-core]==0.12.0

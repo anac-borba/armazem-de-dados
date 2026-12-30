@@ -1,10 +1,12 @@
 """O mesmo caminho do montar.sh, com cada tabela como uma peça que pode ser refeita sozinha."""
 
+import json
 import os
 import shutil
 import subprocess
 import sys
 from collections.abc import Iterator
+from pathlib import Path
 
 import dagster as dg
 from dagster_dbt import DbtCliResource, DbtProject, dbt_assets
@@ -74,11 +76,25 @@ def bronze(context: dg.AssetExecutionContext) -> Iterator[dg.MaterializeResult]:
 
 dbt = DbtProject(project_dir=RAIZ / "transformacao", profiles_dir=RAIZ / "transformacao")
 dbt.prepare_if_dev()
+if not dbt.manifest_path.exists():
+    dbt.preparer.prepare(dbt)
+
+
+def guardar_resultados(novos: Path) -> None:
+    """Junta o resultado desta execução ao das anteriores: refazer uma tabela não apaga o que se sabe das outras."""
+    destino = dbt.manifest_path.with_name("run_results.json")
+    atual = json.loads(novos.read_text())
+    if destino.exists():
+        antigos = {r["unique_id"]: r for r in json.loads(destino.read_text())["results"]}
+        atual["results"] = list((antigos | {r["unique_id"]: r for r in atual["results"]}).values())
+    destino.write_text(json.dumps(atual))
 
 
 @dbt_assets(manifest=dbt.manifest_path, project=dbt)
 def modelo(context: dg.AssetExecutionContext, dbt: DbtCliResource) -> Iterator:
-    yield from dbt.cli(["build"], context=context).stream()
+    execucao = dbt.cli(["build"], context=context)
+    yield from execucao.stream()
+    guardar_resultados(execucao.target_path / "run_results.json")
 
 
 @dg.asset(group_name="saida", deps=[modelo], description="As tabelas do modelo estrela em Parquet, com as medidas do Power BI")
