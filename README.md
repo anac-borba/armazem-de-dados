@@ -37,6 +37,8 @@ flowchart LR
 - **Porta de acesso.** Cada perfil consulta uma cópia só com o que pode ver, e toda consulta fica registrada.
 - **Alerta sem limite escrito à mão.** Cada tabela diária é comparada com as oito semanas anteriores, e o dia fora do normal aparece na página de [qualidade](https://anac-borba.github.io/armazem-de-dados/qualidade/).
 - **Nomes repetidos.** Acha o mesmo lugar escrito de jeitos diferentes sem comparar todos os pares, com a taxa de acerto medida.
+- **Ao vivo.** Acompanha as escritas do meu banco distribuído, o [KV Raft](https://github.com/anac-borba/kv-raft), e chega ao mesmo estado que a carga diária ([decisão 14](docs/decisoes/0014-ao-vivo-pelo-kv-raft.md)).
+- **Volta no tempo.** O modelo estrela também sai em Iceberg, e dá para perguntar como estava num dia ([decisão 13](docs/decisoes/0013-iceberg.md)).
 - **LGPD.** Catálogo com sensibilidade e prazo de cada campo, e um comando que esquece uma pessoa em todas as camadas.
 
 ## O que os testes garantem
@@ -49,7 +51,7 @@ flowchart LR
 - Cada métrica tem um caminho conhecido até a origem.
 - Doze jeitos de contornar a porta de acesso são recusados.
 
-São 167 testes do modelo e 40 da carga, do acesso, das leituras reais e da qualidade. Com um milhão de erros e 1,8 milhão de linhas, os mesmos testes do modelo passam: a carga leva 3,5 segundos, e a montagem com os testes leva 9,7, numa máquina de dois núcleos.
+São 167 testes do modelo e 59 da carga, do acesso, das leituras, da qualidade, do lago e do ao vivo. Com um milhão de erros e 1,8 milhão de linhas, os mesmos testes do modelo passam: a carga leva 3,5 segundos, e a montagem com os testes leva 9,7, numa máquina de dois núcleos.
 
 **E quem testa os testes?** Uma ferramenta estraga o SQL de propósito, um ponto por vez, e vê se algum teste percebe. No começo eles percebiam 24% dos estragos que mudam algum número. Hoje percebem 98%, e uma rotina semanal falha se a nota cair abaixo de 90% ([decisão 11](docs/decisoes/0011-testar-os-testes.md)).
 
@@ -63,6 +65,27 @@ pip install -r requirements.txt && npm install
 python3 -m http.server -d _site
 ```
 
+Pelo [Dagster](https://dagster.io), cada tabela vira uma peça que pode ser refeita sozinha, com o que depende dela ([decisão 12](docs/decisoes/0012-orquestracao-com-dagster.md)):
+
+```bash
+pip install -r orquestra/requirements.txt
+dagster dev -m orquestra.definicoes
+```
+
+Para perguntar como o armazém estava num dia:
+
+```bash
+python3 -m armazem.lago publicar
+python3 -m armazem.lago consultar "SELECT count(*) FROM fato_ocorrencia" --em 2026-12-30T18:00
+```
+
+Para ver o ao vivo, ligue três nós do KV Raft e, em dois terminais:
+
+```bash
+python3 -m armazem.ao_vivo seguir --grupos "1=http://localhost:8001,http://localhost:8002,http://localhost:8003"
+python3 -m fontes.tocar --por-segundo 400
+```
+
 Para testar com um milhão de erros, rode `ESCALA=70 npm run simular`. Leva alguns minutos e ocupa meio gigabyte.
 
 ## Onde está cada coisa
@@ -73,6 +96,7 @@ Para testar com um milhão de erros, rode `ESCALA=70 npm run simular`. Leva algu
 | [`fontes/`](fontes) | A extração de cada sistema e o cenário simulado |
 | [`historico/`](historico) | O que já veio do GitHub e do Monitor, dia a dia |
 | [`armazem/`](armazem) | A carga, a quarentena, os prazos e a porta de acesso |
+| [`orquestra/`](orquestra) | As peças do Dagster |
 | [`transformacao/`](transformacao) | O projeto dbt |
 | [`painel/`](painel) | O dicionário de métricas e o site |
 | [`powerbi/`](powerbi) | O pacote para montar no Power BI |

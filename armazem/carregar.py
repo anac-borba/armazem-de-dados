@@ -69,7 +69,7 @@ def carregar_tabela(db: duckdb.DuckDBPyConnection, tabela: Tabela, chegada: Path
     return total - ruins, ruins, lotes
 
 
-def carregar(banco: Path = BANCO, chegada: Path = RAIZ / "dados/chegada") -> dict[str, tuple[int, int, int]]:
+def carregar(banco: Path = BANCO, chegada: Path = RAIZ / "dados/chegada", so: set[str] | None = None) -> dict[str, tuple[int, int, int]]:
     banco.parent.mkdir(parents=True, exist_ok=True)
     _, tabelas = ler()
     with duckdb.connect(str(banco)) as db:
@@ -77,7 +77,7 @@ def carregar(banco: Path = BANCO, chegada: Path = RAIZ / "dados/chegada") -> dic
         db.execute("CREATE SCHEMA IF NOT EXISTS bronze")
         db.execute("CREATE TABLE IF NOT EXISTS bronze._lotes (fonte VARCHAR, tabela VARCHAR, lote VARCHAR, linhas BIGINT, recusadas BIGINT, carregado_em TIMESTAMPTZ)")
         db.execute("CREATE TABLE IF NOT EXISTS bronze.quarentena (fonte VARCHAR, tabela VARCHAR, motivo VARCHAR, linha JSON, _extraido_em TIMESTAMPTZ, _lote VARCHAR, _carregado_em TIMESTAMPTZ)")
-        return {f"{t.fonte}.{t.nome}": carregar_tabela(db, t, chegada) for t in tabelas}
+        return {f"{t.fonte}.{t.nome}": carregar_tabela(db, t, chegada) for t in tabelas if so is None or t.destino.split(".")[1] in so}
 
 
 if __name__ == "__main__":

@@ -56,3 +56,9 @@ python3 -m armazem.prazos --esquecer a1e88a403e95
 ```
 
 Depois dele, é preciso rodar `dbt build --full-refresh`, porque o fato de ocorrências é incremental.
+
+Quem usa a cópia em Iceberg precisa apagar também de lá. O histórico das tabelas que tinham a pessoa vai junto, porque nas versões antigas ela ainda estaria:
+
+```bash
+python3 -m armazem.lago esquecer a1e88a403e95
+```
