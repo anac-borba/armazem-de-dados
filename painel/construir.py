@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import unicodedata
+from collections import Counter
 from datetime import date, timedelta
 from html import escape
 from pathlib import Path
@@ -15,13 +16,15 @@ import yaml
 
 from armazem.acesso import perfis
 from armazem.contratos import RAIZ, ler
+from armazem.duplicados import suspeitos
 from painel.graficos import barras, colunas, dia, linha, mes, numero, tabela
+from painel.linhagem import Linhagem
 from painel.medidor import Medidor
 
 AQUI, SAIDA = Path(__file__).parent, RAIZ / "_site"
 MES_INTEIRO = "Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro".split()
 REPO = "https://github.com/anac-borba/armazem-de-dados"
-MENU = [("", "Conclusões"), ("saude", "Saúde dos sites"), ("atendimento", "Atendimento"), ("financas", "Finanças"), ("operacao", "Operação"), ("seguranca", "Segurança"), ("entregas", "Entregas"), ("metricas", "Métricas"), ("catalogo", "Catálogo"), ("arquitetura", "Arquitetura")]
+MENU = [("", "Conclusões"), ("saude", "Saúde dos sites"), ("atendimento", "Atendimento"), ("financas", "Finanças"), ("operacao", "Operação"), ("seguranca", "Segurança"), ("entregas", "Entregas"), ("qualidade", "Qualidade"), ("metricas", "Métricas"), ("catalogo", "Catálogo"), ("arquitetura", "Arquitetura")]
 AVISO = "<p class=aviso>Os números são simulados. Os dados saem do código de verdade dos meus projetos, rodando um cenário inventado de julho a dezembro de 2026.</p>"
 
 
@@ -316,12 +319,44 @@ class Site:
 <ol class=conclusoes>{"".join(f'<li><h2>{t}</h2><div><p>{x}</p><p><a href="{c}">{r}</a></p></div></li>' for t, x, c, r in itens)}</ol>{self.chamada_real()}"""
         self.pagina("", "Conclusões", corpo, "Data warehouse e BI dos projetos de Ana Clara Alcântara: três camadas, modelo estrela, contratos de dados e painéis.")
 
+    @staticmethod
+    def origens(origem: Linhagem, tabela: str) -> str:
+        meio, comeco = origem.caminho(tabela)
+        por = Counter(origem.sistemas[c] for c in comeco if c in origem.sistemas)
+        passos = [f"<code>{x}</code>" for x in [*comeco, *reversed(meio)]]
+        return f"{', '.join(por)}, por este caminho: {' → '.join([', '.join(passos[: len(comeco)]), *passos[len(comeco):]])}."
+
+    def qualidade(self) -> None:
+        ler_json = lambda n: json.loads((RAIZ / f"docs/{n}.json").read_text())
+        mutacoes, nomes = ler_json("mutacoes"), ler_json("duplicados")
+        contam = [e for e in mutacoes["estragos"] if e["resultado"] != "sem efeito"]
+        por_tipo = Counter(e["tipo"] for e in contam)
+        pegos = Counter(e["tipo"] for e in contam if e["resultado"] == "percebido")
+        melhor = max(nomes, key=lambda n: n["f1"])
+        letra = next(n for n in nomes if "Jaro" in n["jeito"])
+        vistos = suspeitos([x for (x,) in self.db.execute("SELECT DISTINCT nome FROM ouro.dim_estabelecimento").fetchall()], melhor["corte"])
+        estranhos = self.linhas("SELECT * FROM ouro.fato_anomalia ORDER BY data_id DESC LIMIT 12")
+        crises = self.linhas("SELECT modulo, de, ate FROM painel.pnl_efeito_versao")
+        motivo = lambda a: next((f"Versão com defeito em {c['modulo']}" for c in crises if c["de"] <= a["data_id"] <= c["ate"]), "Sem explicação ainda")
+        um = lambda v: numero(v, 1, "%")
+        corpo = f"""<h1>Qualidade</h1><p class=abre>Como sei que os números deste site estão certos, e o que ainda pode passar.</p>
+<section><h2>Os testes pegam erro de verdade?</h2><p>Teste que passa não prova nada sozinho. Por isso, uma ferramenta estraga as contas de propósito, uma por vez, e vê se algum teste percebe. Na primeira vez, eles perceberam só {um(mutacoes["antes"])}. Escrevi provas com a resposta já conhecida para o que escapou, e agora percebem {um(mutacoes["nota"])} dos {len(contam)} estragos que mudam algum número.</p>
+{tabela(["Estrago", "Quantos", "Percebidos"], [[t.capitalize(), numero(n), numero(pegos[t])] for t, n in por_tipo.most_common()], True)}
+<p style=margin-top:18px>A ideia se chama teste de mutação. A lista completa está em <a href="{REPO}/blob/main/docs/mutacoes.json">mutacoes.json</a>.</p></section>
+<section><h2>Dias fora do normal</h2><p>Para cada tabela que recebe dado todo dia, comparo o número de linhas com os mesmos tipos de dia das oito semanas anteriores. O que foge muito aparece aqui, inclusive um dia em que não chega nada.</p>
+{tabela(["Dia", "Tabela", "O que houve", "Linhas", "Normal", "Motivo"], [[dia(a["data_id"]), f"<code>{a['tabela']}</code>", a["tipo"], numero(a["linhas"]), numero(a["esperado"]), motivo(a)] for a in estranhos], True)}</section>
+<section><h2>O mesmo nome escrito de outro jeito</h2><p>“Farmácia Bela Vista” e “PIX ENVIADO FARM BELA VISTA LTDA” são o mesmo lugar. Comparei quatro jeitos de descobrir isso, em {numero(melhor["nomes"])} nomes inventados em que eu sei a resposta. O corte de cada um foi escolhido em outro conjunto.</p>
+{tabela(["Jeito", "Achados que estavam certos", "Pares encontrados", "Comparações"], [[escape(n["jeito"]), um(n["precisao"]), um(n["cobertura"]), numero(n["contas"])] for n in nomes], True)}
+<p style=margin-top:18px>O melhor foi {escape(melhor["jeito"][0].lower() + melhor["jeito"][1:])}. Ele só compara nomes que dividem um pedaço raro, e por isso fez {numero(letra["contas"] / melhor["contas"])} vezes menos comparações do que olhar todos os pares. Ainda erra: um em cada {numero(100 / (100 - melhor["precisao"]))} achados não é o mesmo lugar, então ele só sugere, e uma pessoa confirma.</p>
+<p>Neste armazém, ele achou: {"; ".join(f"“{escape(a)}” e “{escape(b)}”" for a, b, _ in vistos) or "nenhum par"}.</p></section>"""
+        self.pagina("qualidade", "Qualidade", corpo, "Testes de mutação, dias fora do normal e nomes duplicados no armazém de dados.")
+
     def metricas(self) -> None:
-        nomes = dict(MENU)
+        nomes, origem = dict(MENU), Linhagem()
         corpo = "<h1>Dicionário de métricas</h1><p class=abre>Cada número tem uma definição só. Os painéis e as medidas do Power BI saem deste dicionário, então o mesmo nome nunca mostra dois valores.</p>"
         for chave, m in self.m.metricas.items():
             corpo += f"""<section class=metrica id={chave} style=margin:0><h2>{m["nome"]}</h2><p>{m["definicao"]}</p><p class=mudou>Usada em <a href="../{m["painel"]}/">{nomes[m["painel"]]}</a>. {dict(mais="Quanto maior, melhor.", menos="Quanto menor, melhor.", nenhum="Subir ou cair não é bom nem ruim por si só.")[m["bom"]]}</p>
-<details><summary>Ver a conta</summary><pre><code>{escape(f"SELECT {m['sql']}{chr(10)}FROM ouro.{m['tabela']}" + (chr(10) + "WHERE " + (m.get("onde") or m.get("retrato")) if m.get("onde") or m.get("retrato") else ""))}</code></pre><pre><code>{escape(m["dax"])}</code></pre></details></section>"""
+<details><summary>Ver a conta e a origem</summary><p>Vem de {self.origens(origem, m["tabela"])}</p><pre><code>{escape(f"SELECT {m['sql']}{chr(10)}FROM ouro.{m['tabela']}" + (chr(10) + "WHERE " + (m.get("onde") or m.get("retrato")) if m.get("onde") or m.get("retrato") else ""))}</code></pre><pre><code>{escape(m["dax"])}</code></pre></details></section>"""
         self.pagina("metricas", "Métricas", corpo, "Definição única de cada número usado nos painéis.")
 
     def catalogo(self) -> None:
@@ -343,6 +378,7 @@ class Site:
         self.pagina("catalogo", "Catálogo", corpo + "</section>", "Catálogo de dados: significado, origem, sensibilidade e prazo de cada campo.")
 
     def arquitetura(self) -> None:
+        origem = Linhagem()
         q = self.linhas("SELECT l.fonte, l.tabela, sum(l.linhas) AS linhas, sum(l.recusadas) AS recusadas, count(*) AS lotes FROM bronze._lotes l GROUP BY 1, 2 ORDER BY 1, 3 DESC")
         motivos = self.linhas("SELECT motivo, count(*) AS n FROM bronze.quarentena GROUP BY 1 ORDER BY 2 DESC")
         testes = json.loads((RAIZ / "transformacao/target/run_results.json").read_text())["results"]
@@ -350,6 +386,7 @@ class Site:
         assert passou, "rode dbt build antes de montar o site"
         corpo = f"""<h1>Arquitetura</h1><p class=abre>O dado chega bruto, é limpo e depois vira tabela pronta para pergunta. Cada camada só lê a anterior.</p>
 <section><h2>Caminho do dado</h2><div class=largo tabindex=0 role=group aria-label=Desenho>{CAMINHO}</div></section>
+<section><h2>Se uma origem parar, o que para junto</h2><p>O caminho de cada número sai do mapa que o dbt escreve ao montar o modelo, então nunca fica desatualizado. Em <a href="../metricas/">Métricas</a>, cada uma mostra o próprio caminho.</p>{tabela(["Origem", "Tabela", "Métricas que dependem dela"], [[origem.sistemas.get(o, ""), f"<code>{o}</code>", ", ".join(f'<a href="../metricas/#{m}">{origem.metricas[m]["nome"]}</a>' for m in ms)] for o, ms in sorted(origem.por_origem.items(), key=lambda x: (origem.sistemas.get(x[0], ""), x[0]))], True)}</section>
 <section><h2>Modelo estrela</h2><p>Os fatos guardam o que aconteceu e as dimensões guardam com quem, onde e quando. Data e módulo são compartilhadas, e é isso que deixa comparar os sistemas.</p><div class=largo tabindex=0 role=group aria-label=Desenho>{ESTRELA}</div></section>
 <section><h2>Qualidade</h2><p>Na última montagem, os {passou} testes do modelo passaram. Entre outras coisas, eles conferem se nenhum erro contado pelo Monitor se perdeu no caminho e se o total de cada painel bate com o fato.</p>
 {tabela(["Origem", "Linhas recebidas", "Em quarentena", "Lotes"], [[f"<code>{x['fonte']}.{x['tabela']}</code>", numero(x["linhas"]), numero(x["recusadas"]), numero(x["lotes"])] for x in q], True)}
@@ -369,10 +406,10 @@ CAMINHO = (
     + caixa(226, 120, 154, "Bronze", "contrato conferido") + caixa(226, 226, 154, "Quarentena", "linha e motivo") + caixa(410, 120, 154, "Prata", "limpo e sem repetir") + caixa(594, 120, 154, "Ouro", "modelo estrela", True)
     + caixa(792, 44, 168, "Painéis", "este site") + caixa(792, 120, 168, "Power BI", "arquivos e medidas") + caixa(792, 196, 168, "Catálogo", "campos e prazos") + "</svg>"
 )
-FATOS = [("fato_ocorrencia", ["dim_projeto", "dim_versao", "dim_erro", "dim_navegador"]), ("fato_ciclo_erro", ["dim_erro", "dim_projeto"]), ("fato_uso_guia", ["dim_guia"]), ("fato_transacao", ["dim_estabelecimento"]), ("fato_tentativa", ["dim_maquina", "dim_trabalho"]), ("fato_acesso", []), ("fato_consulta", []), ("fato_alerta", ["dim_regra"]), ("fato_execucao", ["dim_repositorio"]), ("fato_entrega", ["dim_repositorio"]), ("fato_quebra", ["dim_repositorio"]), ("fato_vigia", ["dim_repositorio"]), ("fato_erro_no_ar", ["dim_repositorio", "fato_entrega"])]
-ESTRELA = '<svg class=desenho viewBox="0 0 960 1024" role=img aria-label="Treze fatos ligados à dimensão de data; três deles ligados também à dimensão de módulo">' + "".join(
+FATOS = [("fato_ocorrencia", ["dim_projeto", "dim_versao", "dim_erro", "dim_navegador"]), ("fato_ciclo_erro", ["dim_erro", "dim_projeto"]), ("fato_uso_guia", ["dim_guia"]), ("fato_transacao", ["dim_estabelecimento"]), ("fato_tentativa", ["dim_maquina", "dim_trabalho"]), ("fato_acesso", []), ("fato_consulta", []), ("fato_alerta", ["dim_regra"]), ("fato_execucao", ["dim_repositorio"]), ("fato_entrega", ["dim_repositorio"]), ("fato_quebra", ["dim_repositorio"]), ("fato_vigia", ["dim_repositorio"]), ("fato_erro_no_ar", ["dim_repositorio", "fato_entrega"]), ("fato_anomalia", [])]
+ESTRELA = '<svg class=desenho viewBox="0 0 960 1102" role=img aria-label="Catorze fatos ligados à dimensão de data; três deles ligados também à dimensão de módulo">' + "".join(
     f'<path d="M470 {37 + i * 78}H500" />{"" if i > 2 else f"<path d=\"M150,115H190V{37 + i * 78}H270\" />"}<path d="M150,271H210V{43 + i * 78}H270" />'
-    + caixa(270, 10 + i * 78, 200, f, {"fato_ocorrencia": "uma ocorrência", "fato_ciclo_erro": "de aberto a resolvido", "fato_uso_guia": "uma pergunta ou nota", "fato_transacao": "uma transação", "fato_tentativa": "uma tentativa", "fato_acesso": "uma entrada ou recusa", "fato_consulta": "uma consulta", "fato_alerta": "um alerta", "fato_execucao": "um teste ou publicação", "fato_entrega": "uma mudança enviada", "fato_quebra": "de falhar a passar", "fato_vigia": "um site num dia", "fato_erro_no_ar": "um erro diferente"}[f], True)
+    + caixa(270, 10 + i * 78, 200, f, {"fato_ocorrencia": "uma ocorrência", "fato_ciclo_erro": "de aberto a resolvido", "fato_uso_guia": "uma pergunta ou nota", "fato_transacao": "uma transação", "fato_tentativa": "uma tentativa", "fato_acesso": "uma entrada ou recusa", "fato_consulta": "uma consulta", "fato_alerta": "um alerta", "fato_execucao": "um teste ou publicação", "fato_entrega": "uma mudança enviada", "fato_quebra": "de falhar a passar", "fato_vigia": "um site num dia", "fato_erro_no_ar": "um erro diferente", "fato_anomalia": "um dia fora do normal"}[f], True)
     + f'<text x=512 y={42 + i * 78}>{", ".join(ds)}</text>'
     for i, (f, ds) in enumerate(FATOS)
 ) + caixa(0, 88, 150, "dim_modulo", "compartilhada") + caixa(0, 244, 150, "dim_data", "compartilhada") + "</svg>"
@@ -386,7 +423,7 @@ def construir() -> int:
         shutil.copy(AQUI / a, SAIDA / a)
     with duckdb.connect(str(RAIZ / "dados/armazem.duckdb"), read_only=True) as db:
         s = Site(db)
-        for p in (s.conclusoes, s.saude, s.atendimento, s.financas, s.operacao, s.seguranca, s.entregas, s.metricas, s.catalogo, s.arquitetura):
+        for p in (s.conclusoes, s.saude, s.atendimento, s.financas, s.operacao, s.seguranca, s.entregas, s.qualidade, s.metricas, s.catalogo, s.arquitetura):
             p()
     pacote = RAIZ / "dados/powerbi"
     if pacote.exists():

@@ -1,0 +1,42 @@
+[
+ {
+  "jeito": "Nome igual depois de limpo",
+  "corte": 1.0,
+  "nomes": 711,
+  "contas": 0,
+  "ms": 0,
+  "precisao": 99.5,
+  "cobertura": 32.9,
+  "f1": 49.4
+ },
+ {
+  "jeito": "Letra a letra (Jaro-Winkler)",
+  "corte": 0.94,
+  "nomes": 711,
+  "contas": 252405,
+  "ms": 186,
+  "precisao": 78.8,
+  "cobertura": 65.0,
+  "f1": 71.2
+ },
+ {
+  "jeito": "Pedaços de três letras (Jaccard)",
+  "corte": 0.68,
+  "nomes": 711,
+  "contas": 19072,
+  "ms": 37,
+  "precisao": 80.7,
+  "cobertura": 77.8,
+  "f1": 79.2
+ },
+ {
+  "jeito": "Pedaços, com peso para os raros",
+  "corte": 0.64,
+  "nomes": 711,
+  "contas": 21465,
+  "ms": 33,
+  "precisao": 78.1,
+  "cobertura": 70.8,
+  "f1": 74.3
+ }
+]

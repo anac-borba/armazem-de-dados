@@ -1022,3 +1022,43 @@ models:
   - name: minutos_depois
     data_type: DOUBLE
     description: Da publicação até o erro
+- name: fato_anomalia
+  description: 'Grão: um dia em que uma tabela recebeu linhas demais ou de menos, comparada com os mesmos dias das oito semanas anteriores'
+  columns:
+  - name: anomalia_id
+    data_type: VARCHAR
+    description: Chave
+    data_tests:
+    - unique
+    - not_null
+  - name: tabela
+    data_type: VARCHAR
+    description: Tabela
+  - name: data_id
+    data_type: DATE
+    description: Dia
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_data')
+          field: data_id
+  - name: linhas
+    data_type: BIGINT
+    description: Linhas que chegaram
+  - name: esperado
+    data_type: DOUBLE
+    description: Mediana dos dias parecidos
+  - name: desvio
+    data_type: DOUBLE
+    description: Distância do normal. Até 3 é comum e acima de 6 vira anomalia
+  - name: tipo
+    data_type: VARCHAR
+    description: "muito acima, muito abaixo ou parou de chegar"
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - muito acima
+          - muito abaixo
+          - parou de chegar

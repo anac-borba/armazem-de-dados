@@ -1,0 +1,435 @@
+version: 2
+unit_tests:
+- name: tipo_e_resultado_de_cada_execucao
+  description: "Cada fluxo cai no tipo certo, e a leitura repetida entra uma vez só."
+  model: prt_execucoes
+  given:
+  - input: source('bronze', 'github_execucoes')
+    rows:
+    - {"execucao_id": 1, "tentativa": 1, "repositorio": "r", "fluxo": "Dependabot", "evento": "dynamic", "ramo": "main", "mudanca": "m", "comecou_em": "2026-05-01T10:00:00Z", "terminou_em": "2026-05-01T10:01:30Z", "resultado": "success", "_extraido_em": "2026-05-02T00:00:00Z"}
+    - {"execucao_id": 2, "tentativa": 1, "repositorio": "r", "fluxo": "Publicar site", "evento": "push", "ramo": "main", "mudanca": "m", "comecou_em": "2026-05-01T10:00:00Z", "terminou_em": "2026-05-01T10:01:30Z", "resultado": "success", "_extraido_em": "2026-05-02T00:00:00Z"}
+    - {"execucao_id": 2, "tentativa": 1, "repositorio": "r", "fluxo": "Publicar site", "evento": "push", "ramo": "main", "mudanca": "m", "comecou_em": "2026-05-01T10:00:00Z", "terminou_em": "2026-05-01T10:01:30Z", "resultado": "success", "_extraido_em": "2026-05-03T00:00:00Z"}
+    - {"execucao_id": 3, "tentativa": 1, "repositorio": "r", "fluxo": "Publicar site", "evento": "pull_request", "ramo": "main", "mudanca": "m", "comecou_em": "2026-05-01T10:00:00Z", "terminou_em": "2026-05-01T10:01:30Z", "resultado": "success", "_extraido_em": "2026-05-02T00:00:00Z"}
+    - {"execucao_id": 4, "tentativa": 1, "repositorio": "r", "fluxo": "Publicar na AWS", "evento": "workflow_dispatch", "ramo": "main", "mudanca": "m", "comecou_em": "2026-05-01T10:00:00Z", "terminou_em": "2026-05-01T10:01:30Z", "resultado": "success", "_extraido_em": "2026-05-02T00:00:00Z"}
+    - {"execucao_id": 5, "tentativa": 1, "repositorio": "r", "fluxo": "Segurança", "evento": "push", "ramo": "main", "mudanca": "m", "comecou_em": "2026-05-01T10:00:00Z", "terminou_em": "2026-05-01T10:01:30Z", "resultado": "timed_out", "_extraido_em": "2026-05-02T00:00:00Z"}
+    - {"execucao_id": 6, "tentativa": 1, "repositorio": "r", "fluxo": "Testes", "evento": "push", "ramo": "main", "mudanca": "m", "comecou_em": "2026-05-01T10:00:00Z", "terminou_em": "2026-05-01T10:01:30Z", "resultado": "cancelled", "_extraido_em": "2026-05-02T00:00:00Z"}
+    - {"execucao_id": 7, "tentativa": 1, "repositorio": "r", "fluxo": "pages build and deployment", "evento": "dynamic", "ramo": "main", "mudanca": "m", "comecou_em": "2026-05-01T10:00:00Z", "terminou_em": "2026-05-01T10:01:30Z", "resultado": "failure", "_extraido_em": "2026-05-02T00:00:00Z"}
+  expect:
+    rows:
+    - {"execucao_id": 1, "tipo": "robô", "resultado": "passou", "minutos": 1.5}
+    - {"execucao_id": 2, "tipo": "publicação", "resultado": "passou", "minutos": 1.5}
+    - {"execucao_id": 3, "tipo": "teste", "resultado": "passou", "minutos": 1.5}
+    - {"execucao_id": 4, "tipo": "pacote", "resultado": "passou", "minutos": 1.5}
+    - {"execucao_id": 5, "tipo": "segurança", "resultado": "falhou", "minutos": 1.5}
+    - {"execucao_id": 6, "tipo": "teste", "resultado": "cancelada", "minutos": 1.5}
+    - {"execucao_id": 7, "tipo": "publicação", "resultado": "falhou", "minutos": 1.5}
+- name: entrega_so_conta_o_ramo_principal
+  description: "A entrega vai ao ar na primeira publicação que passou, e um teste falho marca a mudança."
+  model: fato_entrega
+  given:
+  - input: ref('prt_execucoes')
+    rows:
+    - {"execucao_id": 1, "tentativa": 1, "repositorio": "r", "fluxo": "teste", "mudanca": "a", "tipo": "teste", "resultado": "falhou", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:03:00Z"}
+    - {"execucao_id": 1, "tentativa": 1, "repositorio": "r", "fluxo": "publicação", "mudanca": "a", "tipo": "publicação", "resultado": "falhou", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:04:00Z"}
+    - {"execucao_id": 1, "tentativa": 1, "repositorio": "r", "fluxo": "publicação", "mudanca": "a", "tipo": "publicação", "resultado": "passou", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:06:00Z"}
+    - {"execucao_id": 1, "tentativa": 1, "repositorio": "r", "fluxo": "publicação", "mudanca": "a", "tipo": "publicação", "resultado": "passou", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:09:00Z"}
+    - {"execucao_id": 1, "tentativa": 1, "repositorio": "r", "fluxo": "pacote", "mudanca": "a", "tipo": "pacote", "resultado": "passou", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:02:00Z"}
+    - {"execucao_id": 1, "tentativa": 1, "repositorio": "r", "fluxo": "publicação", "mudanca": "a", "tipo": "publicação", "resultado": "passou", "evento": "workflow_dispatch", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:02:00Z"}
+    - {"execucao_id": 1, "tentativa": 1, "repositorio": "r", "fluxo": "teste", "mudanca": "b", "tipo": "teste", "resultado": "passou", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:05:00Z"}
+    - {"execucao_id": 1, "tentativa": 1, "repositorio": "r", "fluxo": "publicação", "mudanca": "b", "tipo": "publicação", "resultado": "falhou", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:07:00Z"}
+    - {"execucao_id": 1, "tentativa": 1, "repositorio": "r", "fluxo": "publicação", "mudanca": "c", "tipo": "publicação", "resultado": "passou", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:05:00Z"}
+    - {"execucao_id": 1, "tentativa": 1, "repositorio": "r", "fluxo": "teste", "mudanca": "d", "tipo": "teste", "resultado": "falhou", "evento": "push", "ramo": "ideia", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:05:00Z"}
+    - {"execucao_id": 1, "tentativa": 1, "repositorio": "r", "fluxo": "teste", "mudanca": "e", "tipo": "teste", "resultado": "falhou", "evento": "pull_request", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:05:00Z"}
+  expect:
+    rows:
+    - {"mudanca": "a", "publicada_em": "2026-05-01T10:06:00Z", "minutos": 6.0, "rodadas": 4, "falhou": true}
+    - {"mudanca": "b", "publicada_em": null, "minutos": null, "rodadas": 2, "falhou": true}
+    - {"mudanca": "c", "publicada_em": "2026-05-01T10:05:00Z", "minutos": 5.0, "rodadas": 1, "falhou": false}
+- name: quebra_vai_da_primeira_falha_ate_voltar
+  description: "Falhas seguidas são uma quebra só, e cancelamento, pedido de mudança, pacote e outro ramo não entram."
+  model: fato_quebra
+  given:
+  - input: ref('prt_execucoes')
+    rows:
+    - {"execucao_id": 1, "tentativa": 1, "repositorio": "r", "fluxo": "T", "mudanca": "x", "tipo": "teste", "resultado": "passou", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:01:00Z"}
+    - {"execucao_id": 2, "tentativa": 1, "repositorio": "r", "fluxo": "T", "mudanca": "x", "tipo": "teste", "resultado": "falhou", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:05:00Z"}
+    - {"execucao_id": 3, "tentativa": 1, "repositorio": "r", "fluxo": "T", "mudanca": "x", "tipo": "teste", "resultado": "falhou", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:09:00Z"}
+    - {"execucao_id": 4, "tentativa": 1, "repositorio": "r", "fluxo": "T", "mudanca": "x", "tipo": "teste", "resultado": "cancelada", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:11:00Z"}
+    - {"execucao_id": 5, "tentativa": 1, "repositorio": "r", "fluxo": "T", "mudanca": "x", "tipo": "teste", "resultado": "passou", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:25:00Z"}
+    - {"execucao_id": 6, "tentativa": 1, "repositorio": "r", "fluxo": "T", "mudanca": "x", "tipo": "teste", "resultado": "passou", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:30:00Z"}
+    - {"execucao_id": 7, "tentativa": 1, "repositorio": "r", "fluxo": "U", "mudanca": "x", "tipo": "teste", "resultado": "falhou", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:07:00Z"}
+    - {"execucao_id": 8, "tentativa": 1, "repositorio": "r", "fluxo": "P", "mudanca": "x", "tipo": "teste", "resultado": "falhou", "evento": "pull_request", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:08:00Z"}
+    - {"execucao_id": 9, "tentativa": 1, "repositorio": "r", "fluxo": "K", "mudanca": "x", "tipo": "pacote", "resultado": "falhou", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:08:00Z"}
+    - {"execucao_id": 10, "tentativa": 1, "repositorio": "r", "fluxo": "R", "mudanca": "x", "tipo": "teste", "resultado": "falhou", "evento": "push", "ramo": "ideia", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:08:00Z"}
+  expect:
+    rows:
+    - {"fluxo": "T", "quebrou_em": "2026-05-01T10:05:00Z", "consertada_em": "2026-05-01T10:25:00Z", "minutos": 20.0}
+    - {"fluxo": "U", "quebrou_em": "2026-05-01T10:07:00Z", "consertada_em": null, "minutos": null}
+- name: ramo_principal_sem_pedido_de_mudanca
+  description: "Só conta como ramo principal o que rodou nele e não veio de um pedido de mudança."
+  model: fato_execucao
+  given:
+  - input: ref('prt_execucoes')
+    rows:
+    - {"execucao_id": 1, "tentativa": 1, "repositorio": "r", "fluxo": "T", "mudanca": "x", "tipo": "teste", "resultado": "passou", "evento": "push", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:01:00Z"}
+    - {"execucao_id": 2, "tentativa": 1, "repositorio": "r", "fluxo": "T", "mudanca": "x", "tipo": "teste", "resultado": "passou", "evento": "pull_request", "ramo": "main", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:01:00Z"}
+    - {"execucao_id": 3, "tentativa": 1, "repositorio": "r", "fluxo": "T", "mudanca": "x", "tipo": "teste", "resultado": "passou", "evento": "push", "ramo": "ideia", "mudanca_em": "2026-05-01T10:00:00Z", "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:01:00Z"}
+  expect:
+    rows:
+    - {"no_principal": true}
+    - {"no_principal": false}
+    - {"no_principal": false}
+- name: tentativa_de_cada_maquina
+  description: "Cada empréstimo vira uma tentativa, com o fim e o motivo que vieram depois."
+  model: prt_tentativas
+  given:
+  - input: source('bronze', 'render_mudancas_tarefas')
+    rows:
+    - {"n": 1, "tarefa_id": 1, "trabalho_id": 1, "tentativa": 1, "maquina_id": "m1", "quadro_inicial": 1, "quadro_final": 5, "situacao": "pending", "instante": "2026-05-01T10:00:00Z", "erro": null}
+    - {"n": 2, "tarefa_id": 1, "trabalho_id": 1, "tentativa": 1, "maquina_id": "m1", "quadro_inicial": 1, "quadro_final": 5, "situacao": "leased", "instante": "2026-05-01T10:01:00Z", "erro": null}
+    - {"n": 3, "tarefa_id": 1, "trabalho_id": 1, "tentativa": 1, "maquina_id": "m1", "quadro_inicial": 1, "quadro_final": 5, "situacao": "pending", "instante": "2026-05-01T10:04:00Z", "erro": "caiu"}
+    - {"n": 4, "tarefa_id": 1, "trabalho_id": 1, "tentativa": 1, "maquina_id": "m1", "quadro_inicial": 1, "quadro_final": 5, "situacao": "leased", "instante": "2026-05-01T10:05:00Z", "erro": null}
+    - {"n": 5, "tarefa_id": 1, "trabalho_id": 1, "tentativa": 1, "maquina_id": "m1", "quadro_inicial": 1, "quadro_final": 5, "situacao": "done", "instante": "2026-05-01T10:09:00Z", "erro": null}
+    - {"n": 6, "tarefa_id": 2, "trabalho_id": 1, "tentativa": 1, "maquina_id": "m1", "quadro_inicial": 1, "quadro_final": 5, "situacao": "leased", "instante": "2026-05-01T10:02:00Z", "erro": null}
+    - {"n": 7, "tarefa_id": 2, "trabalho_id": 1, "tentativa": 1, "maquina_id": "m1", "quadro_inicial": 1, "quadro_final": 5, "situacao": "canceled", "instante": "2026-05-01T10:03:00Z", "erro": null}
+    - {"n": 8, "tarefa_id": 3, "trabalho_id": 1, "tentativa": 1, "maquina_id": "m1", "quadro_inicial": 1, "quadro_final": 5, "situacao": "leased", "instante": "2026-05-01T10:06:00Z", "erro": null}
+  expect:
+    rows:
+    - {"tentativa_id": 2, "comecou_em": "2026-05-01T10:01:00Z", "terminou_em": "2026-05-01T10:04:00Z", "quadros": 5, "resultado": "falhou", "motivo": "caiu"}
+    - {"tentativa_id": 4, "comecou_em": "2026-05-01T10:05:00Z", "terminou_em": "2026-05-01T10:09:00Z", "quadros": 5, "resultado": "concluida", "motivo": null}
+    - {"tentativa_id": 6, "comecou_em": "2026-05-01T10:02:00Z", "terminou_em": "2026-05-01T10:03:00Z", "quadros": 5, "resultado": "cancelada", "motivo": null}
+    - {"tentativa_id": 8, "comecou_em": "2026-05-01T10:06:00Z", "terminou_em": null, "quadros": 5, "resultado": "em andamento", "motivo": null}
+- name: quadro_so_conta_quando_termina
+  description: "Tentativa que falhou não entrega quadro, a duração é em segundos e o dia é o de Brasília."
+  model: fato_tentativa
+  given:
+  - input: ref('prt_tentativas')
+    rows:
+    - {"tentativa_id": 1, "trabalho_id": 1, "tarefa_id": 1, "maquina_id": "m1", "tentativa": 1, "quadros": 5, "comecou_em": "2026-05-02T02:30:00Z", "terminou_em": "2026-05-02T02:31:30.500Z", "resultado": "concluida"}
+    - {"tentativa_id": 2, "trabalho_id": 1, "tarefa_id": 1, "maquina_id": "m1", "tentativa": 1, "quadros": 5, "comecou_em": "2026-05-02T02:30:00Z", "terminou_em": "2026-05-02T02:31:30.500Z", "resultado": "falhou"}
+    - {"tentativa_id": 3, "trabalho_id": 1, "tarefa_id": 1, "maquina_id": "m1", "tentativa": 1, "quadros": 5, "comecou_em": "2026-05-02T02:30:00Z", "terminou_em": "2026-05-02T02:31:30.500Z", "resultado": "em andamento"}
+  expect:
+    rows:
+    - {"tentativa_id": 1, "data_id": "2026-05-01", "quadros_prontos": 5, "segundos": 90.5}
+    - {"tentativa_id": 2, "data_id": "2026-05-01", "quadros_prontos": 0, "segundos": 90.5}
+- name: erro_que_volta_abre_outro_ciclo
+  description: "Resolver fecha o ciclo e voltar abre outro. Voltar sem ter sido resolvido continua no mesmo."
+  model: prt_ciclos_erro
+  given:
+  - input: source('bronze', 'monitor_erros')
+    rows:
+    - {"erro_id": 1, "primeira_vez": 1000, "resolvido_em": null, "voltou_em": null}
+    - {"erro_id": 1, "primeira_vez": 1000, "resolvido_em": 5000, "voltou_em": null}
+    - {"erro_id": 1, "primeira_vez": 1000, "resolvido_em": 5000, "voltou_em": 9000}
+    - {"erro_id": 2, "primeira_vez": 1000, "resolvido_em": null, "voltou_em": 3000}
+  expect:
+    rows:
+    - {"erro_id": 1, "ciclo": 1, "aberto_em": "1970-01-01T00:00:01Z", "resolvido_em": "1970-01-01T00:00:05Z"}
+    - {"erro_id": 1, "ciclo": 2, "aberto_em": "1970-01-01T00:00:09Z", "resolvido_em": null}
+    - {"erro_id": 2, "ciclo": 1, "aberto_em": "1970-01-01T00:00:01Z", "resolvido_em": null}
+- name: horas_ate_resolver
+  description: "Noventa minutos são uma hora e meia, e o segundo ciclo conta como volta."
+  model: fato_ciclo_erro
+  given:
+  - input: ref('prt_ciclos_erro')
+    rows:
+    - {"erro_id": 1, "ciclo": 1, "aberto_em": "2026-05-01T10:00:00Z", "resolvido_em": "2026-05-01T11:30:00Z"}
+    - {"erro_id": 1, "ciclo": 2, "aberto_em": "2026-05-02T10:00:00Z", "resolvido_em": null}
+  - input: ref('dim_erro')
+    rows:
+    - {"erro_id": 1, "projeto_id": 1, "modulo_id": "nf"}
+  expect:
+    rows:
+    - {"ciclo": 1, "horas_ate_resolver": 1.5, "voltou": false}
+    - {"ciclo": 2, "horas_ate_resolver": null, "voltou": true}
+- name: categoria_guarda_o_historico
+  description: "Só abre um período novo quando a categoria muda."
+  model: prt_estabelecimentos
+  given:
+  - input: source('bronze', 'cora_estabelecimentos')
+    rows:
+    - {"estabelecimento": "loja", "nome": "Loja", "categoria": "Lazer", "_extraido_em": "2026-05-01T03:00:00Z"}
+    - {"estabelecimento": "loja", "nome": "Loja", "categoria": "Lazer", "_extraido_em": "2026-05-08T03:00:00Z"}
+    - {"estabelecimento": "loja", "nome": "Loja", "categoria": "Compras", "_extraido_em": "2026-05-15T03:00:00Z"}
+  expect:
+    rows:
+    - {"categoria": "Lazer", "vale_de": "1900-01-01", "vale_ate": "2026-05-15"}
+    - {"categoria": "Compras", "vale_de": "2026-05-15", "vale_ate": "9999-12-31"}
+- name: transacao_que_sumiu_da_origem
+  description: "Some quem não veio numa leitura que cobria o dia dela. Antes do começo da leitura não dá para saber."
+  model: prt_transacoes
+  given:
+  - input: source('bronze', 'cora_transacoes')
+    rows:
+    - {"transacao_id": "a", "data": "2026-05-01", "_extraido_em": "2026-05-08T03:00:00Z"}
+    - {"transacao_id": "b", "data": "2026-05-02", "_extraido_em": "2026-05-08T03:00:00Z"}
+    - {"transacao_id": "c", "data": "2026-04-01", "_extraido_em": "2026-05-08T03:00:00Z"}
+    - {"transacao_id": "a", "data": "2026-05-01", "_extraido_em": "2026-05-15T03:00:00Z"}
+  expect:
+    rows:
+    - {"transacao_id": "a", "sumiu_da_origem": false}
+    - {"transacao_id": "b", "sumiu_da_origem": true}
+    - {"transacao_id": "c", "sumiu_da_origem": false}
+- name: cada_regra_de_alerta_no_limite
+  description: "Cada regra dispara no caso dela e fica quieta logo abaixo do limite."
+  model: fato_alerta
+  given:
+  - input: ref('fato_acesso')
+    rows:
+    - {"acesso_id": "1", "rede": "cedo", "tipo": "entrou", "vezes": 1, "data_id": "2026-10-01", "primeiro_em": "2026-10-01T12:00:00Z", "ultimo_em": "2026-10-01T12:00:00Z"}
+    - {"acesso_id": "2", "rede": "espalhada", "tipo": "recusado", "vezes": 6, "data_id": "2026-10-12", "primeiro_em": "2026-10-12T12:00:00Z", "ultimo_em": "2026-10-12T12:00:00Z"}
+    - {"acesso_id": "3", "rede": "espalhada", "tipo": "recusado", "vezes": 6, "data_id": "2026-10-12", "primeiro_em": "2026-10-12T13:00:00Z", "ultimo_em": "2026-10-12T13:00:00Z"}
+    - {"acesso_id": "4", "rede": "serie", "tipo": "recusado", "vezes": 3, "data_id": "2026-10-13", "primeiro_em": "2026-10-13T12:00:00Z", "ultimo_em": "2026-10-13T12:00:00Z"}
+    - {"acesso_id": "5", "rede": "serie", "tipo": "bloqueado", "vezes": 1, "data_id": "2026-10-13", "primeiro_em": "2026-10-13T12:00:00Z", "ultimo_em": "2026-10-13T12:00:00Z"}
+    - {"acesso_id": "6", "rede": "devagar", "tipo": "recusado", "vezes": 4, "data_id": "2026-10-05", "primeiro_em": "2026-10-05T12:00:00Z", "ultimo_em": "2026-10-05T12:00:00Z"}
+    - {"acesso_id": "7", "rede": "devagar", "tipo": "recusado", "vezes": 4, "data_id": "2026-10-06", "primeiro_em": "2026-10-06T12:00:00Z", "ultimo_em": "2026-10-06T12:00:00Z"}
+    - {"acesso_id": "8", "rede": "devagar", "tipo": "recusado", "vezes": 4, "data_id": "2026-10-07", "primeiro_em": "2026-10-07T12:00:00Z", "ultimo_em": "2026-10-07T12:00:00Z"}
+    - {"acesso_id": "9", "rede": "devagar", "tipo": "recusado", "vezes": 4, "data_id": "2026-10-08", "primeiro_em": "2026-10-08T12:00:00Z", "ultimo_em": "2026-10-08T12:00:00Z"}
+    - {"acesso_id": "10", "rede": "devagar", "tipo": "recusado", "vezes": 4, "data_id": "2026-10-09", "primeiro_em": "2026-10-09T12:00:00Z", "ultimo_em": "2026-10-09T12:00:00Z"}
+    - {"acesso_id": "11", "rede": "devagar", "tipo": "recusado", "vezes": 4, "data_id": "2026-10-10", "primeiro_em": "2026-10-10T12:00:00Z", "ultimo_em": "2026-10-10T12:00:00Z"}
+    - {"acesso_id": "12", "rede": "acertou", "tipo": "recusado", "vezes": 3, "data_id": "2026-10-03", "primeiro_em": "2026-10-03T12:10:00Z", "ultimo_em": "2026-10-03T12:10:00Z"}
+    - {"acesso_id": "13", "rede": "acertou", "tipo": "recusado", "vezes": 2, "data_id": "2026-10-03", "primeiro_em": "2026-10-03T12:20:00Z", "ultimo_em": "2026-10-03T12:20:00Z"}
+    - {"acesso_id": "14", "rede": "acertou", "tipo": "entrou", "vezes": 1, "data_id": "2026-10-03", "primeiro_em": "2026-10-03T12:30:00Z", "ultimo_em": "2026-10-03T12:30:00Z"}
+    - {"acesso_id": "15", "rede": "acertou", "tipo": "recusado", "vezes": 1, "data_id": "2026-10-03", "primeiro_em": "2026-10-03T9:00:00Z", "ultimo_em": "2026-10-03T9:00:00Z"}
+    - {"acesso_id": "16", "rede": "nova", "tipo": "entrou", "vezes": 1, "data_id": "2026-10-20", "primeiro_em": "2026-10-20T12:25:00Z", "ultimo_em": "2026-10-20T12:25:00Z"}
+    - {"acesso_id": "17", "rede": "outra", "tipo": "recusado", "vezes": 7, "data_id": "2026-10-20", "primeiro_em": "2026-10-20T12:20:00Z", "ultimo_em": "2026-10-20T12:20:00Z"}
+  - input: ref('fato_consulta')
+    rows:
+    - {"consulta_id": 1, "quem": "p1", "data_id": "2026-10-02", "feita_em": "2026-10-02T12:00:00Z", "linhas": 0, "resultado": "negada"}
+    - {"consulta_id": 2, "quem": "p1", "data_id": "2026-10-02", "feita_em": "2026-10-02T12:05:00Z", "linhas": 0, "resultado": "negada"}
+    - {"consulta_id": 3, "quem": "p1", "data_id": "2026-10-02", "feita_em": "2026-10-02T12:10:00Z", "linhas": 0, "resultado": "negada"}
+    - {"consulta_id": 4, "quem": "p1", "data_id": "2026-10-02", "feita_em": "2026-10-02T12:15:00Z", "linhas": 0, "resultado": "negada"}
+    - {"consulta_id": 5, "quem": "p1", "data_id": "2026-10-02", "feita_em": "2026-10-02T12:20:00Z", "linhas": 0, "resultado": "negada"}
+    - {"consulta_id": 6, "quem": "p2", "data_id": "2026-10-02", "feita_em": "2026-10-02T12:00:00Z", "linhas": 0, "resultado": "negada"}
+    - {"consulta_id": 7, "quem": "p2", "data_id": "2026-10-02", "feita_em": "2026-10-02T12:05:00Z", "linhas": 0, "resultado": "negada"}
+    - {"consulta_id": 8, "quem": "p2", "data_id": "2026-10-02", "feita_em": "2026-10-02T12:10:00Z", "linhas": 0, "resultado": "negada"}
+    - {"consulta_id": 9, "quem": "p2", "data_id": "2026-10-02", "feita_em": "2026-10-02T12:15:00Z", "linhas": 0, "resultado": "negada"}
+    - {"consulta_id": 10, "quem": "p1", "data_id": "2026-10-02", "feita_em": "2026-10-02T20:00:00Z", "linhas": 0, "resultado": "negada"}
+    - {"consulta_id": 11, "quem": "p1", "data_id": "2026-10-02", "feita_em": "2026-10-02T20:01:00Z", "linhas": 0, "resultado": "negada"}
+    - {"consulta_id": 12, "quem": "p1", "data_id": "2026-10-02", "feita_em": "2026-10-02T20:02:00Z", "linhas": 0, "resultado": "negada"}
+    - {"consulta_id": 13, "quem": "p3", "data_id": "2026-10-01", "feita_em": "2026-10-01T12:00:00Z", "linhas": 100, "resultado": "liberada"}
+    - {"consulta_id": 14, "quem": "p3", "data_id": "2026-10-02", "feita_em": "2026-10-02T12:00:00Z", "linhas": 100, "resultado": "liberada"}
+    - {"consulta_id": 15, "quem": "p3", "data_id": "2026-10-03", "feita_em": "2026-10-03T12:00:00Z", "linhas": 100, "resultado": "liberada"}
+    - {"consulta_id": 16, "quem": "p3", "data_id": "2026-10-04", "feita_em": "2026-10-04T12:00:00Z", "linhas": 100, "resultado": "liberada"}
+    - {"consulta_id": 17, "quem": "p3", "data_id": "2026-10-05", "feita_em": "2026-10-05T12:00:00Z", "linhas": 100, "resultado": "liberada"}
+    - {"consulta_id": 18, "quem": "p3", "data_id": "2026-10-15", "feita_em": "2026-10-15T12:00:00Z", "linhas": 3000, "resultado": "liberada"}
+    - {"consulta_id": 19, "quem": "p3", "data_id": "2026-10-15", "feita_em": "2026-10-15T13:00:00Z", "linhas": 3000, "resultado": "liberada"}
+    - {"consulta_id": 20, "quem": "p4", "data_id": "2026-10-01", "feita_em": "2026-10-01T12:00:00Z", "linhas": 100, "resultado": "liberada"}
+    - {"consulta_id": 21, "quem": "p4", "data_id": "2026-10-02", "feita_em": "2026-10-02T12:00:00Z", "linhas": 100, "resultado": "liberada"}
+    - {"consulta_id": 22, "quem": "p4", "data_id": "2026-10-03", "feita_em": "2026-10-03T12:00:00Z", "linhas": 100, "resultado": "liberada"}
+    - {"consulta_id": 23, "quem": "p4", "data_id": "2026-10-04", "feita_em": "2026-10-04T12:00:00Z", "linhas": 100, "resultado": "liberada"}
+    - {"consulta_id": 24, "quem": "p4", "data_id": "2026-10-15", "feita_em": "2026-10-15T12:00:00Z", "linhas": 3000, "resultado": "liberada"}
+    - {"consulta_id": 25, "quem": "p4", "data_id": "2026-10-15", "feita_em": "2026-10-15T13:00:00Z", "linhas": 3000, "resultado": "liberada"}
+    - {"consulta_id": 26, "quem": "p5", "data_id": "2026-10-01", "feita_em": "2026-10-01T12:00:00Z", "linhas": 1000, "resultado": "liberada"}
+    - {"consulta_id": 27, "quem": "p5", "data_id": "2026-10-02", "feita_em": "2026-10-02T12:00:00Z", "linhas": 1000, "resultado": "liberada"}
+    - {"consulta_id": 28, "quem": "p5", "data_id": "2026-10-03", "feita_em": "2026-10-03T12:00:00Z", "linhas": 1000, "resultado": "liberada"}
+    - {"consulta_id": 29, "quem": "p5", "data_id": "2026-10-04", "feita_em": "2026-10-04T12:00:00Z", "linhas": 1000, "resultado": "liberada"}
+    - {"consulta_id": 30, "quem": "p5", "data_id": "2026-10-05", "feita_em": "2026-10-05T12:00:00Z", "linhas": 1000, "resultado": "liberada"}
+    - {"consulta_id": 31, "quem": "p5", "data_id": "2026-10-15", "feita_em": "2026-10-15T12:00:00Z", "linhas": 3000, "resultado": "liberada"}
+    - {"consulta_id": 32, "quem": "p5", "data_id": "2026-10-15", "feita_em": "2026-10-15T13:00:00Z", "linhas": 3000, "resultado": "liberada"}
+    - {"consulta_id": 33, "quem": "p6", "data_id": "2026-10-01", "feita_em": "2026-10-01T12:00:00Z", "linhas": 100, "resultado": "liberada"}
+    - {"consulta_id": 34, "quem": "p6", "data_id": "2026-10-02", "feita_em": "2026-10-02T12:00:00Z", "linhas": 100, "resultado": "liberada"}
+    - {"consulta_id": 35, "quem": "p6", "data_id": "2026-10-03", "feita_em": "2026-10-03T12:00:00Z", "linhas": 100, "resultado": "liberada"}
+    - {"consulta_id": 36, "quem": "p6", "data_id": "2026-10-04", "feita_em": "2026-10-04T12:00:00Z", "linhas": 100, "resultado": "liberada"}
+    - {"consulta_id": 37, "quem": "p6", "data_id": "2026-10-05", "feita_em": "2026-10-05T12:00:00Z", "linhas": 100, "resultado": "liberada"}
+    - {"consulta_id": 38, "quem": "p6", "data_id": "2026-10-15", "feita_em": "2026-10-15T12:00:00Z", "linhas": 2000, "resultado": "liberada"}
+    - {"consulta_id": 39, "quem": "p6", "data_id": "2026-10-15", "feita_em": "2026-10-15T13:00:00Z", "linhas": 2000, "resultado": "liberada"}
+  expect:
+    rows:
+    - {"regra_id": "senha_espalhada", "data_id": "2026-10-12", "origem": "espalhada", "vezes": 12}
+    - {"regra_id": "senha_em_serie", "data_id": "2026-10-13", "origem": "serie", "vezes": 3}
+    - {"regra_id": "senha_devagar", "data_id": "2026-10-09", "origem": "devagar", "vezes": 20}
+    - {"regra_id": "entrou_depois_de_errar", "data_id": "2026-10-03", "origem": "acertou", "vezes": 5}
+    - {"regra_id": "rede_nova", "data_id": "2026-10-20", "origem": "nova", "vezes": 1}
+    - {"regra_id": "insiste_no_proibido", "data_id": "2026-10-02", "origem": "p1", "vezes": 5}
+    - {"regra_id": "retirada_fora_do_normal", "data_id": "2026-10-15", "origem": "p3", "vezes": 6000}
+- name: crise_de_versao
+  description: "Dois dias seguidos acima do normal são uma crise só, com as perguntas a mais."
+  model: pnl_efeito_versao
+  given:
+  - input: ref('pnl_modulo_dia')
+    format: sql
+    rows: |
+      select m as modulo_id, m as modulo, date '2026-05-01' + cast(i as integer) as data_id, case when i in (10, 11) then 100 when m = 'agitado' and i < 2 then 40 when m = 'agitado' then 70 else 5 end as erros, 0 as pessoas, case when i in (10, 11) then 10 else 2 end as perguntas from range(13) t(i) cross join (select unnest(['nf', 'agitado', 'sem_modulo']) as m) where m <> 'agitado' or i not in (10, 11)
+  expect:
+    rows:
+    - {"modulo_id": "nf", "de": "2026-05-11", "ate": "2026-05-12", "dias": 2, "erros": 200, "perguntas": 20, "perguntas_a_mais": 16}
+- name: gasto_do_mes_sem_estorno
+  description: "Estorno e transferência não entram, e o mês sem gasto aparece com zero."
+  model: pnl_gasto_mes
+  given:
+  - input: ref('fato_transacao')
+    rows:
+    - {"transacao_id": "1", "data_id": "2026-01-05", "valor": 10, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "2", "data_id": "2026-01-09", "valor": 5, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "3", "data_id": "2026-02-05", "valor": 20, "estabelecimento_id": "b", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "4", "data_id": "2026-01-05", "valor": 99, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "entrada"}
+    - {"transacao_id": "5", "data_id": "2026-01-05", "valor": 77, "estabelecimento_id": "a", "natureza": "interna", "sentido": "saida"}
+  - input: ref('dim_data')
+    rows:
+    - {"data_id": "2026-01-05", "ano_mes": "2026-01"}
+    - {"data_id": "2026-01-09", "ano_mes": "2026-01"}
+    - {"data_id": "2026-02-05", "ano_mes": "2026-02"}
+  - input: ref('dim_estabelecimento')
+    rows:
+    - {"estabelecimento_id": "a", "categoria": "A"}
+    - {"estabelecimento_id": "b", "categoria": "B"}
+  expect:
+    rows:
+    - {"ano_mes": "2026-01", "categoria": "A", "gasto": 15, "media_tres_meses": null}
+    - {"ano_mes": "2026-01", "categoria": "B", "gasto": 0, "media_tres_meses": null}
+    - {"ano_mes": "2026-02", "categoria": "A", "gasto": 0, "media_tres_meses": 15}
+    - {"ano_mes": "2026-02", "categoria": "B", "gasto": 20, "media_tres_meses": 0}
+- name: dia_sem_erro_aparece_com_zero
+  description: "Todo módulo tem uma linha por dia, a mesma pessoa conta uma vez e só pergunta conta como pergunta."
+  model: pnl_modulo_dia
+  given:
+  - input: ref('fato_ocorrencia')
+    rows:
+    - {"evento_id": 1, "data_id": "2026-05-01", "modulo_id": "nf", "pessoa": "ana"}
+    - {"evento_id": 2, "data_id": "2026-05-01", "modulo_id": "nf", "pessoa": "ana"}
+    - {"evento_id": 3, "data_id": "2026-05-01", "modulo_id": "nf", "pessoa": "bia"}
+    - {"evento_id": 4, "data_id": "2026-05-03", "modulo_id": "nf", "pessoa": "ana"}
+  - input: ref('fato_uso_guia')
+    rows:
+    - {"uso_id": "1", "data_id": "2026-05-01", "modulo_id": "nf", "tipo": "pergunta"}
+    - {"uso_id": "2", "data_id": "2026-05-01", "modulo_id": "nf", "tipo": "abertura"}
+  - input: ref('dim_data')
+    rows:
+    - {"data_id": "2026-05-01"}
+    - {"data_id": "2026-05-02"}
+    - {"data_id": "2026-05-03"}
+    - {"data_id": "2026-05-04"}
+  - input: ref('dim_modulo')
+    rows:
+    - {"modulo_id": "nf", "nome": "NF"}
+    - {"modulo_id": "app", "nome": "App"}
+  expect:
+    rows:
+    - {"data_id": "2026-05-01", "modulo_id": "nf", "erros": 3, "pessoas": 2, "perguntas": 1}
+    - {"data_id": "2026-05-02", "modulo_id": "nf", "erros": 0, "pessoas": 0, "perguntas": 0}
+    - {"data_id": "2026-05-03", "modulo_id": "nf", "erros": 1, "pessoas": 1, "perguntas": 0}
+    - {"data_id": "2026-05-01", "modulo_id": "app", "erros": 0, "pessoas": 0, "perguntas": 0}
+    - {"data_id": "2026-05-02", "modulo_id": "app", "erros": 0, "pessoas": 0, "perguntas": 0}
+    - {"data_id": "2026-05-03", "modulo_id": "app", "erros": 0, "pessoas": 0, "perguntas": 0}
+- name: previsao_do_mes
+  description: "O previsto é o gasto até hoje mais o que os três meses anteriores costumaram gastar depois deste dia."
+  model: pnl_previsao_mes
+  given:
+  - input: source('bronze', 'cora_transacoes')
+    rows:
+    - {"transacao_id": "x", "_extraido_em": "2026-05-10T03:00:00Z"}
+  - input: ref('fato_transacao')
+    rows:
+    - {"transacao_id": "1", "data_id": "2026-01-05", "valor": 100, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "2", "data_id": "2026-01-10", "valor": 10, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "3", "data_id": "2026-01-20", "valor": 30, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "4", "data_id": "2026-01-20", "valor": 20, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "5", "data_id": "2026-02-05", "valor": 100, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "6", "data_id": "2026-02-10", "valor": 10, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "7", "data_id": "2026-02-20", "valor": 60, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "8", "data_id": "2026-03-05", "valor": 100, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "9", "data_id": "2026-03-10", "valor": 10, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "10", "data_id": "2026-03-20", "valor": 70, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "11", "data_id": "2026-04-05", "valor": 100, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "12", "data_id": "2026-04-10", "valor": 10, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "13", "data_id": "2026-04-20", "valor": 80, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "50", "data_id": "2026-05-05", "valor": 100, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+    - {"transacao_id": "51", "data_id": "2026-04-06", "valor": 999, "estabelecimento_id": "a", "natureza": "receita", "sentido": "saida"}
+    - {"transacao_id": "52", "data_id": "2026-04-06", "valor": 888, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "entrada"}
+    - {"transacao_id": "53", "data_id": "2026-06-03", "valor": 500, "estabelecimento_id": "a", "natureza": "gasto", "sentido": "saida"}
+  expect:
+    rows:
+    - {"ano_mes": "2026-04", "dia": 10, "gasto_ate_o_dia": 110, "previsto": 170, "fechou": 190}
+    - {"ano_mes": "2026-05", "dia": 10, "gasto_ate_o_dia": 100, "previsto": 170, "fechou": null}
+- name: primeira_semana_da_versao
+  description: "Conta só os primeiros sete dias, e a mesma pessoa e o mesmo erro contam uma vez."
+  model: pnl_versao
+  given:
+  - input: ref('dim_versao')
+    rows:
+    - {"versao_id": "v1", "projeto_id": 1, "versao": "v1", "ordem": 1, "publicada_em": "2026-05-01T12:00:00Z", "saiu_em": "2026-05-20T12:00:00Z", "atual": false}
+    - {"versao_id": "v2", "projeto_id": 1, "versao": "v2", "ordem": 2, "publicada_em": "2026-05-20T12:00:00Z", "saiu_em": null, "atual": true}
+  - input: ref('dim_projeto')
+    rows:
+    - {"projeto_id": 1, "nome": "Site"}
+  - input: ref('fato_ocorrencia')
+    rows:
+    - {"evento_id": 1, "versao_id": "v1", "ocorrido_em": "2026-05-01T13:00:00Z", "pessoa": "ana", "erro_id": 1}
+    - {"evento_id": 2, "versao_id": "v1", "ocorrido_em": "2026-05-01T14:00:00Z", "pessoa": "ana", "erro_id": 1}
+    - {"evento_id": 3, "versao_id": "v1", "ocorrido_em": "2026-05-04T12:00:00Z", "pessoa": "bia", "erro_id": 2}
+    - {"evento_id": 4, "versao_id": "v1", "ocorrido_em": "2026-05-09T00:00:00Z", "pessoa": "caio", "erro_id": 3}
+    - {"evento_id": 5, "versao_id": "v2", "ocorrido_em": "2026-05-21T12:00:00Z", "pessoa": "ana", "erro_id": 1}
+  expect:
+    rows:
+    - {"versao": "v1", "erros": 3, "pessoas": 2, "tipos": 2, "dias": 7.0, "erros_por_dia": 0.4, "antes": null}
+    - {"versao": "v2", "erros": 1, "pessoas": 1, "tipos": 1, "dias": 1.0, "erros_por_dia": 1.0, "antes": 0.4}
+- name: dia_vazio_e_dia_cheio_viram_anomalia
+  description: "Um dia sem nada e um dia com o quádruplo aparecem, e a variação comum não."
+  model: fato_anomalia
+  given:
+  - input: ref('fato_acesso')
+    format: sql
+    rows: |
+      select concat(i, '-', n) as acesso_id, date '2026-06-01' + cast(i as integer) as data_id, 'entrou' as tipo, 'r' as rede, 'n' as navegador, timestamptz '2026-06-01 00:00:00+00' as primeiro_em, timestamptz '2026-06-01 00:00:00+00' as ultimo_em, cast(1 as bigint) as vezes from range(40) t(i), range(120) u(n) where n < case when i = 30 then 0 when i = 32 then 120 else 28 + i % 5 end
+  - input: ref('fato_ocorrencia')
+    rows: []
+  - input: ref('fato_uso_guia')
+    rows: []
+  - input: ref('fato_tentativa')
+    rows: []
+  - input: ref('fato_consulta')
+    rows: []
+  - input: ref('fato_execucao')
+    rows: []
+  - input: ref('dim_data')
+    rows:
+    - {"data_id": "2026-06-01", "dia_util": true}
+    - {"data_id": "2026-06-02", "dia_util": true}
+    - {"data_id": "2026-06-03", "dia_util": true}
+    - {"data_id": "2026-06-04", "dia_util": true}
+    - {"data_id": "2026-06-05", "dia_util": true}
+    - {"data_id": "2026-06-06", "dia_util": false}
+    - {"data_id": "2026-06-07", "dia_util": false}
+    - {"data_id": "2026-06-08", "dia_util": true}
+    - {"data_id": "2026-06-09", "dia_util": true}
+    - {"data_id": "2026-06-10", "dia_util": true}
+    - {"data_id": "2026-06-11", "dia_util": true}
+    - {"data_id": "2026-06-12", "dia_util": true}
+    - {"data_id": "2026-06-13", "dia_util": false}
+    - {"data_id": "2026-06-14", "dia_util": false}
+    - {"data_id": "2026-06-15", "dia_util": true}
+    - {"data_id": "2026-06-16", "dia_util": true}
+    - {"data_id": "2026-06-17", "dia_util": true}
+    - {"data_id": "2026-06-18", "dia_util": true}
+    - {"data_id": "2026-06-19", "dia_util": true}
+    - {"data_id": "2026-06-20", "dia_util": false}
+    - {"data_id": "2026-06-21", "dia_util": false}
+    - {"data_id": "2026-06-22", "dia_util": true}
+    - {"data_id": "2026-06-23", "dia_util": true}
+    - {"data_id": "2026-06-24", "dia_util": true}
+    - {"data_id": "2026-06-25", "dia_util": true}
+    - {"data_id": "2026-06-26", "dia_util": true}
+    - {"data_id": "2026-06-27", "dia_util": false}
+    - {"data_id": "2026-06-28", "dia_util": false}
+    - {"data_id": "2026-06-29", "dia_util": true}
+    - {"data_id": "2026-06-30", "dia_util": true}
+    - {"data_id": "2026-07-01", "dia_util": true}
+    - {"data_id": "2026-07-02", "dia_util": true}
+    - {"data_id": "2026-07-03", "dia_util": true}
+    - {"data_id": "2026-07-04", "dia_util": false}
+    - {"data_id": "2026-07-05", "dia_util": false}
+    - {"data_id": "2026-07-06", "dia_util": true}
+    - {"data_id": "2026-07-07", "dia_util": true}
+    - {"data_id": "2026-07-08", "dia_util": true}
+    - {"data_id": "2026-07-09", "dia_util": true}
+    - {"data_id": "2026-07-10", "dia_util": true}
+    - {"data_id": "2026-07-11", "dia_util": false}
+    - {"data_id": "2026-07-12", "dia_util": false}
+    - {"data_id": "2026-07-13", "dia_util": true}
+    - {"data_id": "2026-07-14", "dia_util": true}
+    - {"data_id": "2026-07-15", "dia_util": true}
+  expect:
+    rows:
+    - {"tabela": "fato_acesso", "data_id": "2026-07-01", "linhas": 0, "tipo": "parou de chegar"}
+    - {"tabela": "fato_acesso", "data_id": "2026-07-03", "linhas": 120, "tipo": "muito acima"}

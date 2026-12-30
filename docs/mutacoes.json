@@ -1,0 +1,1086 @@
+{
+ "antes": 24.1,
+ "nota": 98.0,
+ "estragos": [
+  {
+   "arquivo": "models/ouro/dim_data.sql",
+   "linha": 3,
+   "tipo": "limite incluído ou excluído",
+   "antes": "<",
+   "resultado": "percebido",
+   "quem": "fim_de_semana_nao_e_dia_util"
+  },
+  {
+   "arquivo": "models/ouro/dim_erro.sql",
+   "linha": 5,
+   "tipo": "linha sem par descartada",
+   "antes": "left join",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/dim_estabelecimento.sql",
+   "linha": 4,
+   "tipo": "linhas iguais fundidas",
+   "antes": "union all",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/dim_guia.sql",
+   "linha": 2,
+   "tipo": "linhas iguais fundidas",
+   "antes": "union all",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/dim_modulo.sql",
+   "linha": 2,
+   "tipo": "linhas iguais fundidas",
+   "antes": "union all",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/dim_versao.sql",
+   "linha": 5,
+   "tipo": "ordem invertida",
+   "antes": "desc) = 1",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/dim_versao.sql",
+   "linha": 7,
+   "tipo": "linhas iguais fundidas",
+   "antes": "union all",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 3,
+   "tipo": "filtro retirado",
+   "antes": "where tipo <> 'entrou' group by all",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 17,
+   "tipo": "filtro retirado",
+   "antes": "where n >= 10 or bloqueios > 0",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 19,
+   "tipo": "filtro retirado",
+   "antes": "where na_semana >= 20 and pior_dia < 10",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 22,
+   "tipo": "filtro retirado",
+   "antes": "where erros_antes >= 5",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 28,
+   "tipo": "filtro retirado",
+   "antes": "where dias >= 5 and linhas > 5000 and linhas > 10 * normal",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 18,
+   "tipo": "linhas iguais fundidas",
+   "antes": "union all",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 21,
+   "tipo": "linhas iguais fundidas",
+   "antes": "union all",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 23,
+   "tipo": "linhas iguais fundidas",
+   "antes": "union all",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 25,
+   "tipo": "linhas iguais fundidas",
+   "antes": "union all",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 27,
+   "tipo": "linhas iguais fundidas",
+   "antes": "union all",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 2,
+   "tipo": "soma trocada por máximo",
+   "antes": "sum(",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 5,
+   "tipo": "soma trocada por máximo",
+   "antes": "sum(",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 8,
+   "tipo": "soma trocada por máximo",
+   "antes": "sum(",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 12,
+   "tipo": "soma trocada por máximo",
+   "antes": "sum(",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 17,
+   "tipo": "limite incluído ou excluído",
+   "antes": ">=",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 19,
+   "tipo": "limite incluído ou excluído",
+   "antes": ">=",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 22,
+   "tipo": "limite incluído ou excluído",
+   "antes": ">=",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 26,
+   "tipo": "limite incluído ou excluído",
+   "antes": ">=",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 28,
+   "tipo": "limite incluído ou excluído",
+   "antes": ">=",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 19,
+   "tipo": "limite incluído ou excluído",
+   "antes": "<",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 24,
+   "tipo": "limite incluído ou excluído",
+   "antes": "<",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 6,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 9,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 9,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 15,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 19,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 24,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 28,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_alerta.sql",
+   "linha": 28,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_alerta"
+  },
+  {
+   "arquivo": "models/ouro/fato_anomalia.sql",
+   "linha": 13,
+   "tipo": "filtro retirado",
+   "antes": "where dias_antes >= 10",
+   "resultado": "escapou",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_anomalia.sql",
+   "linha": 8,
+   "tipo": "linha sem par descartada",
+   "antes": "left join",
+   "resultado": "percebido",
+   "quem": "fato_anomalia"
+  },
+  {
+   "arquivo": "models/ouro/fato_anomalia.sql",
+   "linha": 4,
+   "tipo": "linhas iguais fundidas",
+   "antes": "union all",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_anomalia.sql",
+   "linha": 13,
+   "tipo": "limite incluído ou excluído",
+   "antes": ">=",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_anomalia.sql",
+   "linha": 17,
+   "tipo": "limite incluído ou excluído",
+   "antes": ">=",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_anomalia.sql",
+   "linha": 8,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_anomalia"
+  },
+  {
+   "arquivo": "models/ouro/fato_anomalia.sql",
+   "linha": 8,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_anomalia"
+  },
+  {
+   "arquivo": "models/ouro/fato_anomalia.sql",
+   "linha": 11,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_anomalia"
+  },
+  {
+   "arquivo": "models/ouro/fato_anomalia.sql",
+   "linha": 17,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_anomalia"
+  },
+  {
+   "arquivo": "models/ouro/fato_anomalia.sql",
+   "linha": 17,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "escapou",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_ciclo_erro.sql",
+   "linha": 3,
+   "tipo": "unidade errada",
+   "antes": "/ 60",
+   "resultado": "percebido",
+   "quem": "fato_ciclo_erro"
+  },
+  {
+   "arquivo": "models/ouro/fato_entrega.sql",
+   "linha": 3,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_entrega"
+  },
+  {
+   "arquivo": "models/ouro/fato_entrega.sql",
+   "linha": 6,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_entrega"
+  },
+  {
+   "arquivo": "models/ouro/fato_entrega.sql",
+   "linha": 6,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_entrega"
+  },
+  {
+   "arquivo": "models/ouro/fato_entrega.sql",
+   "linha": 3,
+   "tipo": "comparação invertida",
+   "antes": "= 'passou'",
+   "resultado": "percebido",
+   "quem": "fato_entrega"
+  },
+  {
+   "arquivo": "models/ouro/fato_entrega.sql",
+   "linha": 4,
+   "tipo": "comparação invertida",
+   "antes": "= 'falhou'",
+   "resultado": "percebido",
+   "quem": "fato_entrega"
+  },
+  {
+   "arquivo": "models/ouro/fato_entrega.sql",
+   "linha": 9,
+   "tipo": "unidade errada",
+   "antes": "/ 60",
+   "resultado": "percebido",
+   "quem": "fato_entrega"
+  },
+  {
+   "arquivo": "models/ouro/fato_erro_no_ar.sql",
+   "linha": 10,
+   "tipo": "linha sem par descartada",
+   "antes": "left join",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_erro_no_ar.sql",
+   "linha": 3,
+   "tipo": "soma trocada por máximo",
+   "antes": "sum(",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_erro_no_ar.sql",
+   "linha": 10,
+   "tipo": "limite incluído ou excluído",
+   "antes": ">=",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_erro_no_ar.sql",
+   "linha": 14,
+   "tipo": "unidade errada",
+   "antes": "/ 60",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_erro_no_ar.sql",
+   "linha": 9,
+   "tipo": "prazo errado",
+   "antes": "interval 24 hour",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_execucao.sql",
+   "linha": 2,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_execucao"
+  },
+  {
+   "arquivo": "models/ouro/fato_ocorrencia.sql",
+   "linha": 5,
+   "tipo": "linha sem par descartada",
+   "antes": "left join",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_ocorrencia.sql",
+   "linha": 7,
+   "tipo": "limite incluído ou excluído",
+   "antes": ">=",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_ocorrencia.sql",
+   "linha": 5,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "nenhum_evento_perdido"
+  },
+  {
+   "arquivo": "models/ouro/fato_quebra.sql",
+   "linha": 10,
+   "tipo": "filtro retirado",
+   "antes": "where resultado = 'falhou' and anterior = 'passou'",
+   "resultado": "percebido",
+   "quem": "fato_quebra"
+  },
+  {
+   "arquivo": "models/ouro/fato_quebra.sql",
+   "linha": 3,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_quebra"
+  },
+  {
+   "arquivo": "models/ouro/fato_quebra.sql",
+   "linha": 5,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_quebra"
+  },
+  {
+   "arquivo": "models/ouro/fato_quebra.sql",
+   "linha": 5,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_quebra"
+  },
+  {
+   "arquivo": "models/ouro/fato_quebra.sql",
+   "linha": 5,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_quebra"
+  },
+  {
+   "arquivo": "models/ouro/fato_quebra.sql",
+   "linha": 10,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "fato_quebra"
+  },
+  {
+   "arquivo": "models/ouro/fato_quebra.sql",
+   "linha": 3,
+   "tipo": "comparação invertida",
+   "antes": "= 'passou'",
+   "resultado": "percebido",
+   "quem": "fato_quebra"
+  },
+  {
+   "arquivo": "models/ouro/fato_quebra.sql",
+   "linha": 10,
+   "tipo": "comparação invertida",
+   "antes": "= 'falhou'",
+   "resultado": "percebido",
+   "quem": "fato_quebra"
+  },
+  {
+   "arquivo": "models/ouro/fato_quebra.sql",
+   "linha": 10,
+   "tipo": "comparação invertida",
+   "antes": "= 'passou'",
+   "resultado": "percebido",
+   "quem": "fato_quebra"
+  },
+  {
+   "arquivo": "models/ouro/fato_quebra.sql",
+   "linha": 9,
+   "tipo": "unidade errada",
+   "antes": "/ 60",
+   "resultado": "percebido",
+   "quem": "fato_quebra"
+  },
+  {
+   "arquivo": "models/ouro/fato_tentativa.sql",
+   "linha": 3,
+   "tipo": "filtro retirado",
+   "antes": "where t.resultado <> 'em andamento'",
+   "resultado": "percebido",
+   "quem": "fato_tentativa"
+  },
+  {
+   "arquivo": "models/ouro/fato_tentativa.sql",
+   "linha": 2,
+   "tipo": "unidade errada",
+   "antes": "/ 1000.0",
+   "resultado": "percebido",
+   "quem": "fato_tentativa"
+  },
+  {
+   "arquivo": "models/ouro/fato_transacao.sql",
+   "linha": 4,
+   "tipo": "filtro retirado",
+   "antes": "where not t.sumiu_da_origem",
+   "resultado": "percebido",
+   "quem": "toda_transacao_chegou"
+  },
+  {
+   "arquivo": "models/ouro/fato_transacao.sql",
+   "linha": 3,
+   "tipo": "linha sem par descartada",
+   "antes": "left join",
+   "resultado": "percebido",
+   "quem": "toda_transacao_chegou"
+  },
+  {
+   "arquivo": "models/ouro/fato_transacao.sql",
+   "linha": 3,
+   "tipo": "limite incluído ou excluído",
+   "antes": ">=",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_transacao.sql",
+   "linha": 3,
+   "tipo": "limite incluído ou excluído",
+   "antes": "<",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/ouro/fato_vigia.sql",
+   "linha": 4,
+   "tipo": "ordem invertida",
+   "antes": "desc) = 1",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/painel/pnl_efeito_versao.sql",
+   "linha": 5,
+   "tipo": "filtro retirado",
+   "antes": "where modulo_id <> 'sem_modulo'",
+   "resultado": "percebido",
+   "quem": "pnl_efeito_versao"
+  },
+  {
+   "arquivo": "models/painel/pnl_efeito_versao.sql",
+   "linha": 9,
+   "tipo": "soma trocada por máximo",
+   "antes": "sum(",
+   "resultado": "percebido",
+   "quem": "pnl_efeito_versao"
+  },
+  {
+   "arquivo": "models/painel/pnl_efeito_versao.sql",
+   "linha": 9,
+   "tipo": "soma trocada por máximo",
+   "antes": "sum(",
+   "resultado": "percebido",
+   "quem": "pnl_efeito_versao"
+  },
+  {
+   "arquivo": "models/painel/pnl_efeito_versao.sql",
+   "linha": 10,
+   "tipo": "soma trocada por máximo",
+   "antes": "sum(",
+   "resultado": "percebido",
+   "quem": "pnl_efeito_versao"
+  },
+  {
+   "arquivo": "models/painel/pnl_efeito_versao.sql",
+   "linha": 7,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "pnl_efeito_versao"
+  },
+  {
+   "arquivo": "models/painel/pnl_gasto_mes.sql",
+   "linha": 4,
+   "tipo": "filtro retirado",
+   "antes": "where t.natureza = 'gasto' and t.sentido = 'saida' group by all",
+   "resultado": "percebido",
+   "quem": "pnl_gasto_mes"
+  },
+  {
+   "arquivo": "models/painel/pnl_gasto_mes.sql",
+   "linha": 3,
+   "tipo": "linha sem par descartada",
+   "antes": "left join",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/painel/pnl_gasto_mes.sql",
+   "linha": 8,
+   "tipo": "linha sem par descartada",
+   "antes": "left join",
+   "resultado": "percebido",
+   "quem": "pnl_gasto_mes"
+  },
+  {
+   "arquivo": "models/painel/pnl_gasto_mes.sql",
+   "linha": 2,
+   "tipo": "soma trocada por máximo",
+   "antes": "sum(",
+   "resultado": "percebido",
+   "quem": "pnl_gasto_mes"
+  },
+  {
+   "arquivo": "models/painel/pnl_gasto_mes.sql",
+   "linha": 4,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "pnl_gasto_mes"
+  },
+  {
+   "arquivo": "models/painel/pnl_gasto_mes.sql",
+   "linha": 4,
+   "tipo": "comparação invertida",
+   "antes": "= 'gasto'",
+   "resultado": "percebido",
+   "quem": "pnl_gasto_mes"
+  },
+  {
+   "arquivo": "models/painel/pnl_gasto_mes.sql",
+   "linha": 4,
+   "tipo": "comparação invertida",
+   "antes": "= 'saida'",
+   "resultado": "percebido",
+   "quem": "pnl_gasto_mes"
+  },
+  {
+   "arquivo": "models/painel/pnl_modulo_dia.sql",
+   "linha": 8,
+   "tipo": "linha sem par descartada",
+   "antes": "left join",
+   "resultado": "percebido",
+   "quem": "pnl_modulo_dia"
+  },
+  {
+   "arquivo": "models/painel/pnl_modulo_dia.sql",
+   "linha": 8,
+   "tipo": "linha sem par descartada",
+   "antes": "left join",
+   "resultado": "percebido",
+   "quem": "pnl_modulo_dia"
+  },
+  {
+   "arquivo": "models/painel/pnl_modulo_dia.sql",
+   "linha": 1,
+   "tipo": "contagem sem distinguir",
+   "antes": "count(distinct",
+   "resultado": "percebido",
+   "quem": "pnl_modulo_dia"
+  },
+  {
+   "arquivo": "models/painel/pnl_modulo_dia.sql",
+   "linha": 5,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "pnl_modulo_dia"
+  },
+  {
+   "arquivo": "models/painel/pnl_previsao_mes.sql",
+   "linha": 13,
+   "tipo": "filtro retirado",
+   "antes": "where ordem > 3",
+   "resultado": "percebido",
+   "quem": "pnl_previsao_mes"
+  },
+  {
+   "arquivo": "models/painel/pnl_previsao_mes.sql",
+   "linha": 7,
+   "tipo": "soma trocada por máximo",
+   "antes": "sum(",
+   "resultado": "percebido",
+   "quem": "pnl_previsao_mes"
+  },
+  {
+   "arquivo": "models/painel/pnl_previsao_mes.sql",
+   "linha": 7,
+   "tipo": "soma trocada por máximo",
+   "antes": "sum(",
+   "resultado": "percebido",
+   "quem": "pnl_previsao_mes"
+  },
+  {
+   "arquivo": "models/painel/pnl_previsao_mes.sql",
+   "linha": 7,
+   "tipo": "soma trocada por máximo",
+   "antes": "sum(",
+   "resultado": "percebido",
+   "quem": "pnl_previsao_mes"
+  },
+  {
+   "arquivo": "models/painel/pnl_previsao_mes.sql",
+   "linha": 12,
+   "tipo": "limite incluído ou excluído",
+   "antes": "<",
+   "resultado": "percebido",
+   "quem": "pnl_previsao_mes"
+  },
+  {
+   "arquivo": "models/painel/pnl_previsao_mes.sql",
+   "linha": 5,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "pnl_previsao_mes"
+  },
+  {
+   "arquivo": "models/painel/pnl_previsao_mes.sql",
+   "linha": 5,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "pnl_previsao_mes"
+  },
+  {
+   "arquivo": "models/painel/pnl_previsao_mes.sql",
+   "linha": 5,
+   "tipo": "comparação invertida",
+   "antes": "= 'gasto'",
+   "resultado": "percebido",
+   "quem": "pnl_previsao_mes"
+  },
+  {
+   "arquivo": "models/painel/pnl_previsao_mes.sql",
+   "linha": 5,
+   "tipo": "comparação invertida",
+   "antes": "= 'saida'",
+   "resultado": "percebido",
+   "quem": "pnl_previsao_mes"
+  },
+  {
+   "arquivo": "models/painel/pnl_versao.sql",
+   "linha": 4,
+   "tipo": "filtro retirado",
+   "antes": "where v.projeto_id is not null group by 1",
+   "resultado": "percebido",
+   "quem": "pnl_versao"
+  },
+  {
+   "arquivo": "models/painel/pnl_versao.sql",
+   "linha": 3,
+   "tipo": "linha sem par descartada",
+   "antes": "left join",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/painel/pnl_versao.sql",
+   "linha": 2,
+   "tipo": "contagem sem distinguir",
+   "antes": "count(distinct",
+   "resultado": "percebido",
+   "quem": "pnl_versao"
+  },
+  {
+   "arquivo": "models/painel/pnl_versao.sql",
+   "linha": 2,
+   "tipo": "contagem sem distinguir",
+   "antes": "count(distinct",
+   "resultado": "percebido",
+   "quem": "pnl_versao"
+  },
+  {
+   "arquivo": "models/painel/pnl_versao.sql",
+   "linha": 3,
+   "tipo": "limite incluído ou excluído",
+   "antes": "<",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/painel/pnl_versao.sql",
+   "linha": 3,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "pnl_versao"
+  },
+  {
+   "arquivo": "models/painel/pnl_versao.sql",
+   "linha": 3,
+   "tipo": "prazo errado",
+   "antes": "interval 7 day",
+   "resultado": "percebido",
+   "quem": "pnl_versao"
+  },
+  {
+   "arquivo": "models/prata/prt_ciclos_erro.sql",
+   "linha": 4,
+   "tipo": "filtro retirado",
+   "antes": "where voltou_em is not null",
+   "resultado": "percebido",
+   "quem": "not_null_fato_ciclo_erro_data_id"
+  },
+  {
+   "arquivo": "models/prata/prt_ciclos_erro.sql",
+   "linha": 6,
+   "tipo": "filtro retirado",
+   "antes": "where resolvido_em is not null",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/prata/prt_ciclos_erro.sql",
+   "linha": 13,
+   "tipo": "filtro retirado",
+   "antes": "where marco = 'abriu' and anterior is distinct from 'abriu'",
+   "resultado": "percebido",
+   "quem": "prt_ciclos_erro"
+  },
+  {
+   "arquivo": "models/prata/prt_ciclos_erro.sql",
+   "linha": 13,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "prt_ciclos_erro"
+  },
+  {
+   "arquivo": "models/prata/prt_consultas.sql",
+   "linha": 2,
+   "tipo": "repetição deixada passar",
+   "antes": "qualify row_number() over (partition by consulta_id order by _extraido_em) = 1",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/prata/prt_erros_sites.sql",
+   "linha": 5,
+   "tipo": "limite incluído ou excluído",
+   "antes": ">=",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/prata/prt_estabelecimentos.sql",
+   "linha": 8,
+   "tipo": "filtro retirado",
+   "antes": "where antes is null or antes <> categoria",
+   "resultado": "percebido",
+   "quem": "prt_estabelecimentos"
+  },
+  {
+   "arquivo": "models/prata/prt_eventos.sql",
+   "linha": 5,
+   "tipo": "repetição deixada passar",
+   "antes": "qualify row_number() over (partition by evento_id order by _extraido_em) = 1",
+   "resultado": "percebido",
+   "quem": "nenhum_evento_perdido"
+  },
+  {
+   "arquivo": "models/prata/prt_execucoes.sql",
+   "linha": 9,
+   "tipo": "repetição deixada passar",
+   "antes": "qualify row_number() over (partition by execucao_id, tentativa order by _extraido_em) = 1",
+   "resultado": "percebido",
+   "quem": "prt_execucoes"
+  },
+  {
+   "arquivo": "models/prata/prt_execucoes.sql",
+   "linha": 4,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "prt_execucoes"
+  },
+  {
+   "arquivo": "models/prata/prt_execucoes.sql",
+   "linha": 4,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "prt_execucoes"
+  },
+  {
+   "arquivo": "models/prata/prt_execucoes.sql",
+   "linha": 8,
+   "tipo": "unidade errada",
+   "antes": "/ 60",
+   "resultado": "percebido",
+   "quem": "prt_execucoes"
+  },
+  {
+   "arquivo": "models/prata/prt_leituras_sites.sql",
+   "linha": 1,
+   "tipo": "repetição deixada passar",
+   "antes": "qualify row_number() over (partition by site, _extraido_em order by nome) = 1",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/prata/prt_mudancas.sql",
+   "linha": 1,
+   "tipo": "repetição deixada passar",
+   "antes": "qualify row_number() over (partition by repositorio, mudanca order by _extraido_em) = 1",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/prata/prt_tentativas.sql",
+   "linha": 8,
+   "tipo": "filtro retirado",
+   "antes": "where situacao = 'leased'",
+   "resultado": "percebido",
+   "quem": "prt_tentativas"
+  },
+  {
+   "arquivo": "models/prata/prt_tentativas.sql",
+   "linha": 6,
+   "tipo": "comparação invertida",
+   "antes": "= 'done'",
+   "resultado": "percebido",
+   "quem": "prt_tentativas"
+  },
+  {
+   "arquivo": "models/prata/prt_tentativas.sql",
+   "linha": 8,
+   "tipo": "comparação invertida",
+   "antes": "= 'leased'",
+   "resultado": "percebido",
+   "quem": "prt_tentativas"
+  },
+  {
+   "arquivo": "models/prata/prt_tentativas.sql",
+   "linha": 6,
+   "tipo": "um a menos",
+   "antes": "+ 1",
+   "resultado": "percebido",
+   "quem": "prt_tentativas"
+  },
+  {
+   "arquivo": "models/prata/prt_transacoes.sql",
+   "linha": 6,
+   "tipo": "limite incluído ou excluído",
+   "antes": ">=",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/prata/prt_transacoes.sql",
+   "linha": 6,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "prt_transacoes"
+  },
+  {
+   "arquivo": "models/prata/prt_uso.sql",
+   "linha": 2,
+   "tipo": "repetição deixada passar",
+   "antes": "qualify row_number() over (partition by tipo, ocorrido_em, pergunta_marca, guia_id order b",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "macros/comuns.sql",
+   "linha": 10,
+   "tipo": "ordem invertida",
+   "antes": "desc) = 1",
+   "resultado": "percebido",
+   "quem": "prt_transacoes"
+  },
+  {
+   "arquivo": "macros/comuns.sql",
+   "linha": 3,
+   "tipo": "unidade errada",
+   "antes": "/ 1000.0",
+   "resultado": "percebido",
+   "quem": "prt_ciclos_erro"
+  },
+  {
+   "arquivo": "macros/comuns.sql",
+   "linha": 5,
+   "tipo": "fuso errado",
+   "antes": "INTERVAL 3 HOUR",
+   "resultado": "percebido",
+   "quem": "fato_tentativa"
+  }
+ ]
+}

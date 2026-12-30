@@ -35,6 +35,8 @@ flowchart LR
 - **Da publicação ao erro.** As contagens do [Monitor de Erros](https://github.com/anac-borba/monitor-de-erros) nos meus 13 sites chegam da AWS e cada erro novo é ligado à última publicação do mesmo site. Sem chave guardada e sem o texto do erro ([decisão 10](docs/decisoes/0010-erros-reais-sem-chave-guardada.md)).
 - **Alertas de segurança.** Sete regras procuram ataques no histórico de acessos, inclusive os divididos entre muitos endereços, que o bloqueio do Monitor não vê.
 - **Porta de acesso.** Cada perfil consulta uma cópia só com o que pode ver, e toda consulta fica registrada.
+- **Alerta sem limite escrito à mão.** Cada tabela diária é comparada com as oito semanas anteriores, e o dia fora do normal aparece na página de [qualidade](https://anac-borba.github.io/armazem-de-dados/qualidade/).
+- **Nomes repetidos.** Acha o mesmo lugar escrito de jeitos diferentes sem comparar todos os pares, com a taxa de acerto medida.
 - **LGPD.** Catálogo com sensibilidade e prazo de cada campo, e um comando que esquece uma pessoa em todas as camadas.
 
 ## O que os testes garantem
@@ -44,9 +46,12 @@ flowchart LR
 - O total de cada painel bate com o fato.
 - Rodar a carga duas vezes não repete nada.
 - As regras acham os oito ataques plantados no cenário.
+- Cada métrica tem um caminho conhecido até a origem.
 - Doze jeitos de contornar a porta de acesso são recusados.
 
-São 144 testes do modelo e 34 da carga, do acesso e das leituras reais. Com um milhão de erros e 1,8 milhão de linhas, os mesmos testes do modelo passam: a carga leva 3,5 segundos, e a montagem com os testes leva 9,7, numa máquina de dois núcleos.
+São 167 testes do modelo e 40 da carga, do acesso, das leituras reais e da qualidade. Com um milhão de erros e 1,8 milhão de linhas, os mesmos testes do modelo passam: a carga leva 3,5 segundos, e a montagem com os testes leva 9,7, numa máquina de dois núcleos.
+
+**E quem testa os testes?** Uma ferramenta estraga o SQL de propósito, um ponto por vez, e vê se algum teste percebe. No começo eles percebiam 24% dos estragos que mudam algum número. Hoje percebem 98%, e uma rotina semanal falha se a nota cair abaixo de 90% ([decisão 11](docs/decisoes/0011-testar-os-testes.md)).
 
 ## Rodar
 
