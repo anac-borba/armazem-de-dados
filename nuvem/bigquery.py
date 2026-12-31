@@ -49,8 +49,8 @@ def traduzir(m: dict, conjunto: str) -> str:
     """O BigQuery não tem mediana entre as funções de agregação, então ela sai de uma lista com os valores do mês."""
     if achada := re.fullmatch(r"median\((\w+)\)(.*)", m["sql"]):
         coluna, resto = achada.groups()
-        lista = para_bigquery(por_mes({**m, "sql": "array_agg(1)"}), conjunto).replace("ARRAY_AGG(1)", f"ARRAY_AGG({coluna} IGNORE NULLS)")
-        return f"SELECT mes, (SELECT PERCENTILE_CONT(x, 0.5) OVER () FROM UNNEST(valor) AS x LIMIT 1){resto} AS valor FROM ({lista.rsplit(' ORDER BY', 1)[0]}) AS meses"
+        lista = para_bigquery(por_mes({**m, "sql": "array_agg(1)"}), conjunto).replace("ARRAY_AGG(1)", f"ARRAY_AGG({coluna} IGNORE NULLS ORDER BY {coluna})")
+        return f"SELECT mes, (SELECT AVG(x) FROM UNNEST(valor) AS x WITH OFFSET AS i WHERE i IN (DIV(ARRAY_LENGTH(valor) - 1, 2), DIV(ARRAY_LENGTH(valor), 2))){resto} AS valor FROM ({lista.rsplit(' ORDER BY', 1)[0]}) AS meses"
     return para_bigquery(por_mes(m), conjunto)
 
 

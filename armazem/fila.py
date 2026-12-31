@@ -22,7 +22,8 @@ PARTICOES = 6
 
 
 def criar_topicos(servidores: str) -> None:
-    pedidos = AdminClient({"bootstrap.servers": servidores}).create_topics([
+    cliente = AdminClient({"bootstrap.servers": servidores})
+    pedidos = cliente.create_topics([
         NewTopic(MUDANCAS, PARTICOES, 1, config={"retention.ms": str(7 * 24 * 3600 * 1000)}),
         NewTopic(POSICOES, 1, 1, config={"cleanup.policy": "compact"}),
     ])  # fmt: skip

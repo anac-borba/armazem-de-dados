@@ -30,6 +30,6 @@
     SELECT strftime(data_id, '%Y-%m') AS mes, sum(valor) AS gasto,
       gasto - lag(gasto) OVER (ORDER BY mes) AS diferenca
     FROM fato_transacao
-    WHERE valor > 0
+    WHERE natureza = 'gasto' AND sentido = 'saida'
     GROUP BY 1
     ORDER BY 1

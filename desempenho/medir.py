@@ -40,15 +40,9 @@ def cronometrar(fazer, rodadas: int = RODADAS) -> tuple[float, object]:
     return median(tempos), resultado
 
 
-def lidas(db: duckdb.DuckDBPyConnection, sql: str) -> int:
-    """Quantas linhas saíram do disco, segundo o próprio plano da consulta."""
-    plano = json.loads(db.execute(f"EXPLAIN (ANALYZE, FORMAT json) {sql}").fetchall()[0][1])
-    total, fila = 0, [plano] if isinstance(plano, dict) else list(plano)
-    while fila:
-        n = fila.pop()
-        total += n.get("operator_rows_scanned", 0) or 0
-        fila += n.get("children", [])
-    return total
+def blocos(db: duckdb.DuckDBPyConnection, sql: str) -> int:
+    """Quantos blocos de 122.880 linhas a consulta abriu, segundo o próprio DuckDB."""
+    return json.loads(db.execute(f"EXPLAIN (ANALYZE, FORMAT json) {sql}").fetchall()[0][1])["query"]["total_row_groups_scanned"]
 
 
 def organizar(db: duckdb.DuckDBPyConnection, pasta: Path, copias: int) -> list[dict]:
@@ -71,7 +65,7 @@ def organizar(db: duckdb.DuckDBPyConnection, pasta: Path, copias: int) -> list[d
         certo = certo or resposta
         assert resposta == certo and certo, "as três formas têm que dar a mesma resposta"
         tamanho = sum(a.stat().st_size for a in ([pasta / destino] if not opcoes else (pasta / destino).rglob("*.parquet")))
-        r.append({"forma": nome, "ms": round(tempo * 1000, 1), "lidas": lidas(db, pergunta), "mb": round(tamanho / 1e6)})
+        r.append({"forma": nome, "ms": round(tempo * 1000, 1), "blocos": blocos(db, pergunta), "mb": round(tamanho / 1e6)})
     return r
 
 
