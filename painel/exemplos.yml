@@ -1,0 +1,35 @@
+- pergunta: Qual site teve mais erros em cada mês?
+  sql: |-
+    SELECT strftime(o.data_id, '%Y-%m') AS mes, p.nome AS site, count(*) AS erros
+    FROM fato_ocorrencia o
+    JOIN dim_projeto p USING (projeto_id)
+    GROUP BY 1, 2
+    QUALIFY row_number() OVER (PARTITION BY mes ORDER BY erros DESC) = 1
+    ORDER BY mes
+- pergunta: Quais guias mais ajudam quem pergunta?
+  sql: |-
+    SELECT g.titulo, count(*) AS avaliacoes,
+      100.0 * avg((u.avaliacao = 1)::INT) AS ajudaram
+    FROM fato_uso_guia u
+    JOIN dim_guia g USING (guia_id)
+    WHERE u.tipo = 'avaliacao'
+    GROUP BY 1
+    HAVING avaliacoes >= 20
+    ORDER BY ajudaram DESC
+    LIMIT 10
+- pergunta: Quanto tempo cada máquina perdeu com falhas?
+  sql: |-
+    SELECT m.maquina, sum(segundos) FILTER (resultado = 'falhou') / 3600 AS horas_perdidas,
+      100 * horas_perdidas / (sum(segundos) / 3600) AS parte_do_tempo
+    FROM fato_tentativa t
+    JOIN dim_maquina m USING (maquina_id)
+    GROUP BY 1
+    ORDER BY 2 DESC
+- pergunta: O gasto de cada mês, comparado com o anterior
+  sql: |-
+    SELECT strftime(data_id, '%Y-%m') AS mes, sum(valor) AS gasto,
+      gasto - lag(gasto) OVER (ORDER BY mes) AS diferenca
+    FROM fato_transacao
+    WHERE valor > 0
+    GROUP BY 1
+    ORDER BY 1

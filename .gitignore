@@ -11,3 +11,5 @@ transformacao/logs/
 transformacao/dbt_packages/
 transformacao/.user.yml
 .pytest_cache/
+powerbi/conferir/bin/
+powerbi/conferir/obj/

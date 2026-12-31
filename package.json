@@ -2,11 +2,19 @@
   "name": "armazem-de-dados",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "fontes": "bash fontes/buscar.sh",
     "simular": "NODE_NO_WARNINGS=1 tsx fontes/simular.ts && python3 fontes/fazenda.py && python3 -m fontes.consultas",
     "typecheck": "tsc --noEmit"
   },
-  "devDependencies": { "@types/node": "^26.6.12", "tsx": "^4.19.0", "typescript": "^7.1.2" }
+  "devDependencies": {
+    "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.19.0",
+    "typescript": "^7.1.2"
+  }
 }

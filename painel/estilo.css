@@ -56,3 +56,8 @@ footer{border-top:1px solid var(--linha);padding-top:20px;padding-bottom:40px;co
 .rola+.aviso{margin-top:20px}h3+.interativo{margin-top:6px}.interativo+h3{margin-top:24px}
 td code{white-space:nowrap}td:has(>br) code{white-space:normal}
 .real{border-color:var(--bom,#12703f)}.chamada{border-top:1px solid var(--linha,#ddd);padding-top:28px}
+.consulta label{display:block;color:var(--suave);font-size:15px;margin:18px 0 6px}.consulta textarea{width:100%;padding:14px 16px;border:1px solid var(--linha);border-radius:8px;background:var(--placa);color:var(--tinta);font:15px/1.55 ui-monospace,Menlo,Consolas,monospace;resize:vertical;tab-size:2}
+.consulta textarea:focus-visible,.consulta button:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+.exemplos{display:flex;flex-wrap:wrap;gap:8px}.consulta button{font:inherit;font-size:15px;color:var(--tinta);background:none;border:1px solid var(--linha);border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer;text-align:left}.consulta button:hover{border-color:var(--suave)}
+.acao{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:12px 0}.consulta #rodar{background:var(--tinta);color:var(--fundo);border-color:var(--tinta);font-weight:600}#rodar:disabled{opacity:.6;cursor:default}#aviso{color:var(--suave);font-size:15px}
+.num{text-align:right}td.vazio{color:var(--suave)}.falhou{color:var(--ruim);font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;max-width:none}#saida{max-height:560px;overflow:auto}#saida td{white-space:nowrap}

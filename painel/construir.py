@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import subprocess
 import unicodedata
 from collections import Counter
 from datetime import date, timedelta
@@ -17,6 +18,7 @@ import yaml
 from armazem.acesso import perfis
 from armazem.contratos import RAIZ, ler
 from armazem.duplicados import suspeitos
+from armazem.odcs import escrever as escrever_odcs
 from painel.graficos import barras, colunas, dia, linha, mes, numero, tabela
 from painel.linhagem import Linhagem
 from painel.medidor import Medidor
@@ -24,7 +26,8 @@ from painel.medidor import Medidor
 AQUI, SAIDA = Path(__file__).parent, RAIZ / "_site"
 MES_INTEIRO = "Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro".split()
 REPO = "https://github.com/anac-borba/armazem-de-dados"
-MENU = [("", "Conclusões"), ("saude", "Saúde dos sites"), ("atendimento", "Atendimento"), ("financas", "Finanças"), ("operacao", "Operação"), ("seguranca", "Segurança"), ("entregas", "Entregas"), ("qualidade", "Qualidade"), ("metricas", "Métricas"), ("catalogo", "Catálogo"), ("arquitetura", "Arquitetura")]
+MENU = [("", "Conclusões"), ("saude", "Saúde dos sites"), ("atendimento", "Atendimento"), ("financas", "Finanças"), ("operacao", "Operação"), ("seguranca", "Segurança"), ("entregas", "Entregas"), ("qualidade", "Qualidade"), ("metricas", "Métricas"), ("consultar", "Consultar"), ("catalogo", "Catálogo"), ("arquitetura", "Arquitetura")]
+CSP = "default-src 'none';style-src 'self' 'unsafe-inline';script-src 'self';connect-src https://81a0hhino9.execute-api.us-east-2.amazonaws.com;font-src 'self';img-src 'self' data:;base-uri 'none';form-action 'none'"
 AVISO = "<p class=aviso>Os números são simulados. Os dados saem do código de verdade dos meus projetos, rodando um cenário inventado de julho a dezembro de 2026.</p>"
 
 
@@ -48,7 +51,7 @@ class Site:
         m = self.m.metricas[nome]
         return lambda v, casas=m.get("casas", 0): numero(v, casas, m.get("unidade", ""))
 
-    def pagina(self, caminho: str, titulo: str, corpo: str, resumo: str, trilha: list[tuple[str, str]] = ()) -> None:
+    def pagina(self, caminho: str, titulo: str, corpo: str, resumo: str, trilha: list[tuple[str, str]] = (), csp: str = CSP, cabeca: str = "") -> None:
         pasta = SAIDA / caminho
         pasta.mkdir(parents=True, exist_ok=True)
         raiz = "../" * len(Path(caminho).parts) or "./"
@@ -57,10 +60,10 @@ class Site:
         migalhas = f'<nav class=trilha aria-label="Você está em">{" / ".join(f"<a href={raiz}{c}/>{escape(n)}</a>" for c, n in trilha)} / {escape(titulo)}</nav>' if trilha else ""
         (pasta / "index.html").write_text(f"""<!doctype html>
 <html lang=pt-BR><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<meta http-equiv=Content-Security-Policy content="default-src 'none';style-src 'self' 'unsafe-inline';script-src 'self';connect-src https://81a0hhino9.execute-api.us-east-2.amazonaws.com;font-src 'self';img-src 'self' data:;base-uri 'none';form-action 'none'">
+<meta http-equiv=Content-Security-Policy content="{csp}">
 <title>{escape(titulo)} · Armazém de Dados</title><meta name=description content="{escape(resumo)}"><meta name=color-scheme content="dark light">
 <link rel=icon href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e8772e' d='M4 18h6v10H4zM13 10h6v18h-6zM22 4h6v24h-6z'/%3E%3C/svg%3E">
-<link rel=stylesheet href="{raiz}estilo.css"><script src="{raiz}monitor.js"></script><script defer src="{raiz}dicas.js"></script></head>
+<link rel=stylesheet href="{raiz}estilo.css"><script src="{raiz}monitor.js"></script><script defer src="{raiz}dicas.js"></script>{cabeca}</head>
 <body><a class=pular href=#conteudo>Pular para o conteúdo</a><header><strong><a href="{raiz}">Armazém de Dados</a></strong><nav aria-label=Páginas>{menu}</nav></header>
 <main id=conteudo>{migalhas}{corpo}</main>
 <footer>Feito por <a href="https://anac-borba.github.io">Ana Clara Alcântara</a>. O código, os testes e as decisões estão no <a href="{REPO}">GitHub</a>.</footer></body></html>
@@ -366,8 +369,10 @@ class Site:
         sens = [[f"{c['sistema']}", f"<code>{n}.{campo}</code>", d["sensibilidade"], escape(d["descricao"])] for c in contratos for n, t in c["tabelas"].items() for campo, d in t["campos"].items() if d.get("sensibilidade")]
         corpo += tabela(["Sistema", "Campo", "Cuidado", "O que é"], sens, True) + f'<p>As regras completas estão em <a href="{REPO}/blob/main/docs/governanca.md">governança e LGPD</a>.</p></section>'
         corpo += "<section><h2>Origem</h2><p>Cada tabela tem um contrato. Se a origem mudar o formato sem avisar, a carga para. Se uma linha vier errada, ela vai para a quarentena e o resto segue.</p>"
+        escrever_odcs(SAIDA / "catalogo/contratos")
+        corpo = corpo.removesuffix("</p>") + ' Eles também saem no formato aberto <a href="https://bitol-io.github.io/open-data-contract-standard/">ODCS</a>, que outras ferramentas leem.</p>'
         for c in contratos:
-            corpo += f"<h3 style=margin-top:28px>{c['sistema']}</h3><p>Atualiza {c['atualizacao']}.</p>"
+            corpo += f"<h3 style=margin-top:28px>{c['sistema']}</h3><p>Atualiza {c['atualizacao']}. <a href=\"contratos/{c['fonte']}.odcs.yaml\">Contrato em ODCS</a></p>"
             for n, t in c["tabelas"].items():
                 corpo += f"<details><summary><code>{n}</code> {escape(t['descricao'])}</summary><p style=margin-top:10px>Uma linha é {t['grao']}. Fica guardada por {t['guarda']}.</p>".replace("guardada por enquanto", "guardada enquanto").replace("guardada por permanente", "guardada para sempre")
                 corpo += tabela(["Campo", "Tipo", "Obrigatório", "O que é"], [[f"<code>{campo}</code>", d["tipo"].lower(), "sim" if d.get("obrigatorio") else "não", escape(d["descricao"])] for campo, d in t["campos"].items()], True) + "</details>"
@@ -376,6 +381,34 @@ class Site:
             n = self.db.execute(f"SELECT count(*) FROM ouro.{t['name']}").fetchone()[0]
             corpo += f"<details><summary><code>{t['name']}</code> {escape(t['description'])}</summary><p style=margin-top:10px>{numero(n)} linhas.</p>" + tabela(["Campo", "Tipo", "O que é"], [[f"<code>{c['name']}</code>", c["data_type"].lower(), escape(c["description"])] for c in t["columns"]], True) + "</details>"
         self.pagina("catalogo", "Catálogo", corpo + "</section>", "Catálogo de dados: significado, origem, sensibilidade e prazo de cada campo.")
+
+    def consultar(self) -> None:
+        pasta, motor = SAIDA / "consultar", RAIZ / "node_modules/@duckdb/duckdb-wasm/dist"
+        (pasta / "dados").mkdir(parents=True)
+        shutil.copy(motor / "duckdb-eh.wasm", pasta / "motor.wasm")
+        (pasta / "motor.js").write_text(re.sub(r"\n//# sourceMappingURL=.*", "", (motor / "duckdb-browser-eh.worker.js").read_text()))
+        subprocess.run([RAIZ / "node_modules/.bin/esbuild", AQUI / "consultar.ts", "--bundle", "--minify", "--format=iife", "--platform=browser", "--log-level=error", f"--outfile={pasta / 'consultar.js'}"], check=True)
+        tabelas = []
+        for t in yaml.safe_load((RAIZ / "transformacao/models/ouro/ouro.yml").read_text())["models"]:
+            colunas = [{"nome": c["name"], "tipo": c["data_type"].replace(" WITH TIME ZONE", ""), "descricao": c["description"]} for c in t["columns"]]
+            campos = ", ".join(f"{c['name']} AT TIME ZONE 'UTC' AS {c['name']}" if c["data_type"].endswith("TIME ZONE") else c["name"] for c in t["columns"])
+            self.db.execute(f"COPY (SELECT {campos} FROM ouro.{t['name']}) TO '{pasta / 'dados' / t['name']}.csv' (HEADER, DELIMITER ',')")
+            tabelas.append({"nome": t["name"], "descricao": t["description"], "linhas": self.db.execute(f"SELECT count(*) FROM ouro.{t['name']}").fetchone()[0],
+                            "colunas": colunas})
+        (pasta / "tabelas.json").write_text(json.dumps(tabelas, ensure_ascii=False, separators=(",", ":")))
+        exemplos = yaml.safe_load((AQUI / "exemplos.yml").read_text())
+        for e in exemplos:
+            self.db.execute("SET search_path = 'ouro,main'")
+            assert self.db.execute(e["sql"]).fetchall(), e["pergunta"]
+        self.db.execute("RESET search_path")
+        corpo = f"""<h1>Pergunte ao armazém</h1><p class=abre>Um banco DuckDB com o modelo estrela inteiro, rodando no seu navegador. Escreva em SQL ou comece por um exemplo.</p>{AVISO}
+<section class=consulta><div class=exemplos>{"".join(f'<button type=button data-sql="{escape(e["sql"])}">{escape(e["pergunta"])}</button>' for e in exemplos)}</div>
+<label for=sql>Consulta</label><textarea id=sql spellcheck=false autocapitalize=off autocomplete=off rows=8>{escape(exemplos[0]["sql"])}</textarea>
+<div class=acao><button id=rodar type=button>Consultar</button><span id=aviso role=status></span></div>
+<div id=saida class=rola tabindex=0 role=region aria-label=Resultado></div></section>
+<section><h2>O que tem dentro</h2><p>Toque numa tabela para ver as colunas.</p>{"".join(f"<details><summary><code>{t['nome']}</code> {escape(t['descricao'])}, {numero(t['linhas'])} linhas</summary>" + tabela(["Coluna", "Tipo", "O que é"], [[f"<code>{c['nome']}</code>", c["tipo"].lower(), escape(c["descricao"])] for c in t["colunas"]], True) + "</details>" for t in tabelas)}</section>"""
+        csp = CSP.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'").replace("connect-src ", "worker-src 'self';connect-src 'self' ")
+        self.pagina("consultar", "Consultar", corpo, "Consulte o modelo estrela em SQL, com um banco que roda no navegador.", csp=csp, cabeca="<script defer src=consultar.js></script>")
 
     def arquitetura(self) -> None:
         origem = Linhagem()
@@ -423,7 +456,7 @@ def construir() -> int:
         shutil.copy(AQUI / a, SAIDA / a)
     with duckdb.connect(str(RAIZ / "dados/armazem.duckdb"), read_only=True) as db:
         s = Site(db)
-        for p in (s.conclusoes, s.saude, s.atendimento, s.financas, s.operacao, s.seguranca, s.entregas, s.qualidade, s.metricas, s.catalogo, s.arquitetura):
+        for p in (s.conclusoes, s.saude, s.atendimento, s.financas, s.operacao, s.seguranca, s.entregas, s.qualidade, s.metricas, s.consultar, s.catalogo, s.arquitetura):
             p()
     pacote = RAIZ / "dados/powerbi"
     if pacote.exists():
