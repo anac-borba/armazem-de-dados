@@ -85,7 +85,7 @@ jobs:
       - name: Carregar num BigQuery de teste
         if: ${{ !cancelled() }}
         run: |
-          docker run -d --name bq -p 9050:9050 ghcr.io/goccy/bigquery-emulator:latest --project=teste
+          docker run -d --name bq -p 9050:9050 ghcr.io/goccy/bigquery-emulator@sha256:f4e428d265a93dc5ce36c294e1c584c7c9b384117d47ab8ddbb63d8d50b7f393 --project=teste
           sleep 5
           python -m pytest -q tests/test_bigquery.py || { docker logs bq 2>&1 | tail -20; exit 1; }
         env: {BIGQUERY_EMULADOR: "http://localhost:9050"}

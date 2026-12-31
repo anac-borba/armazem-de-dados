@@ -38,6 +38,10 @@ flowchart LR
 - **Alerta sem limite escrito à mão.** Cada tabela diária é comparada com as oito semanas anteriores, e o dia fora do normal aparece na página de [qualidade](https://anac-borba.github.io/armazem-de-dados/qualidade/).
 - **Nomes repetidos.** Acha o mesmo lugar escrito de jeitos diferentes sem comparar todos os pares, com a taxa de acerto medida.
 - **Ao vivo.** Acompanha as escritas do meu banco distribuído, o [KV Raft](https://github.com/anac-borba/kv-raft), e chega ao mesmo estado que a carga diária ([decisão 14](docs/decisoes/0014-ao-vivo-pelo-kv-raft.md)).
+- **Kafka no meio, se precisar.** Uma ponte publica as mudanças no Kafka, e o armazém pode parar por dias sem perder nenhuma ([decisão 15](docs/decisoes/0015-kafka-no-meio.md)).
+- **SQL no navegador.** Na página [Consultar](https://anac-borba.github.io/armazem-de-dados/consultar/), dá para perguntar direto ao modelo estrela, sem instalar nada.
+- **Contratos abertos, BigQuery e Power BI.** Os contratos saem no padrão ODCS, o modelo sobe para o BigQuery com as mesmas métricas, e o projeto do Power BI é gerado pronto ([decisão 16](docs/decisoes/0016-contratos-abertos-e-outras-nuvens.md)).
+- **O que muda nos números.** Cada mudança no código mostra, antes de entrar, quais tabelas e métricas ela altera e em quanto.
 - **Volta no tempo.** O modelo estrela também sai em Iceberg, e dá para perguntar como estava num dia ([decisão 13](docs/decisoes/0013-iceberg.md)).
 - **LGPD.** Catálogo com sensibilidade e prazo de cada campo, e um comando que esquece uma pessoa em todas as camadas.
 
@@ -51,7 +55,9 @@ flowchart LR
 - Cada métrica tem um caminho conhecido até a origem.
 - Doze jeitos de contornar a porta de acesso são recusados.
 
-São 167 testes do modelo e 59 da carga, do acesso, das leituras, da qualidade, do lago e do ao vivo. Com um milhão de erros e 1,8 milhão de linhas, os mesmos testes do modelo passam: a carga leva 3,5 segundos, e a montagem com os testes leva 9,7, numa máquina de dois núcleos.
+São 167 testes do modelo e 79 da carga, do acesso, das leituras, da qualidade, do lago, do ao vivo, do Kafka e do BigQuery. Com um milhão de erros e 1,8 milhão de linhas, os mesmos testes do modelo passam: a carga leva 3,5 segundos, e a montagem com os testes leva 9,7, numa máquina de dois núcleos.
+
+Com os dados em ordem, uma consulta sobre 20 milhões de linhas abre 2 blocos em vez de 163. E, até 50 milhões de linhas numa máquina só, o DuckDB foi de 4 a 16 vezes mais rápido que o Spark ([medições](docs/desempenho.md)).
 
 **E quem testa os testes?** Uma ferramenta estraga o SQL de propósito, um ponto por vez, e vê se algum teste percebe. No começo eles percebiam 24% dos estragos que mudam algum número. Hoje percebem 98%, e uma rotina semanal falha se a nota cair abaixo de 90% ([decisão 11](docs/decisoes/0011-testar-os-testes.md)).
 
@@ -99,6 +105,8 @@ Para testar com um milhão de erros, rode `ESCALA=70 npm run simular`. Leva algu
 | [`orquestra/`](orquestra) | As peças do Dagster |
 | [`transformacao/`](transformacao) | O projeto dbt |
 | [`painel/`](painel) | O dicionário de métricas e o site |
-| [`powerbi/`](powerbi) | O pacote para montar no Power BI |
+| [`powerbi/`](powerbi) | O projeto do Power BI, gerado pronto |
+| [`nuvem/`](nuvem) | A carga no BigQuery |
+| [`desempenho/`](desempenho) | As medições de arquivos e do Spark |
 | [`docs/decisoes/`](docs/decisoes) | Por que cada escolha foi feita e o que ela custa |
 | [`docs/governanca.md`](docs/governanca.md) | Governança e LGPD |

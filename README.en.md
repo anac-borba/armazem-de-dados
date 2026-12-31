@@ -20,9 +20,13 @@ Each system answers questions about itself. The warehouse answers what none of t
 - **Slowly changing dimension (type 2)**, rebuilt from raw snapshots, so past reports never change.
 - **Change data capture** on Render Farm tasks, which recovers failed attempts the source overwrites.
 - **Metrics dictionary.** One definition per number, shared by the site and by the Power BI measures.
+- **Browser SQL.** The [query page](https://anac-borba.github.io/armazem-de-dados/consultar/) runs DuckDB in the browser over the star schema.
+- **Streaming.** A bridge publishes change events from my [distributed database](https://github.com/anac-borba/kv-raft) to Kafka in transactions, and the warehouse stores rows and offsets together, so either side can crash without losing or repeating a change.
+- **Open contracts, BigQuery and Power BI.** Contracts are exported to the ODCS standard, the model loads into BigQuery with every metric compared month by month, and the Power BI project (`.pbip`) is generated from code.
+- **Measured.** With sorted files, a query over 20 million rows opens 2 blocks instead of 163. Up to 50 million rows on one machine, DuckDB was 4 to 16 times faster than Spark ([numbers, in Portuguese](docs/desempenho.md)).
 - **Data protection.** A catalogue with sensitivity and retention for every field, and a command that erases a person from every layer.
 
-The dbt project has 144 tests, and the loader, the access gate and the real-data readers have 34. They check that no error counted by the source is lost and that incremental and full loads match row by row. With one million errors (1.8 million rows), loading takes 3.5 s and the dbt build with tests takes 9.7 s on two cores.
+The dbt project has 167 tests, and the Python code has 79. They check that no error counted by the source is lost and that incremental and full loads match row by row. With one million errors (1.8 million rows), loading takes 3.5 s and the dbt build with tests takes 9.7 s on two cores.
 
 ```bash
 pip install -r requirements.txt && npm install

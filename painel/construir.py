@@ -424,7 +424,7 @@ class Site:
 <section><h2>Qualidade</h2><p>Na última montagem, os {passou} testes do modelo passaram. Entre outras coisas, eles conferem se nenhum erro contado pelo Monitor se perdeu no caminho e se o total de cada painel bate com o fato.</p>
 {tabela(["Origem", "Linhas recebidas", "Em quarentena", "Lotes"], [[f"<code>{x['fonte']}.{x['tabela']}</code>", numero(x["linhas"]), numero(x["recusadas"]), numero(x["lotes"])] for x in q], True)}
 <p style=margin-top:18px>Motivos da quarentena: {", ".join(f"{x['motivo']} ({x['n']})" for x in motivos)}. O cenário simulado põe essas linhas ruins de propósito, para provar que o contrato pega.</p></section>
-<section><h2>No Power BI</h2><p>O mesmo modelo está pronto para o Power BI: tabelas, consultas, ligações, medidas e tema. <a href="../power-bi.zip">Baixar o pacote</a> ou <a href="{REPO}/blob/main/powerbi/README.md">ver como montar</a>.</p></section>
+<section><h2>No Power BI</h2><p>O mesmo modelo sai como projeto do Power BI, com tabelas, ligações, medidas e uma página por painel. <a href="../power-bi.zip">Baixar o pacote</a> ou <a href="{REPO}/blob/main/powerbi/README.md">ver como abrir</a>. Ele também sobe para o <a href="{REPO}/tree/main/nuvem">BigQuery</a>, com as mesmas métricas.</p></section>
 <section><h2>Por que assim</h2><p>Cada escolha tem um registro com as opções que descartei e o motivo: <a href="{REPO}/tree/main/docs/decisoes">decisões de arquitetura</a>.</p></section>"""
         self.pagina("arquitetura", "Arquitetura", corpo, "Camadas, modelo estrela e qualidade do armazém de dados.")
 
