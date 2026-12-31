@@ -10,6 +10,7 @@ tudo o que for mais velho que isso. Por isso a divisão por mês só entra com -
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import tempfile
 from datetime import date
@@ -44,23 +45,21 @@ def por_mes(m: dict) -> str:
     return f"SELECT date_trunc('month', {m['dia']})::DATE AS mes, {m['sql']} AS valor FROM ouro.{m['tabela']} WHERE {m['dia']} IS NOT NULL{onde} GROUP BY 1 ORDER BY 1"
 
 
-def traduzir(sql: str, conjunto: str) -> str:
+def traduzir(m: dict, conjunto: str) -> str:
+    """O BigQuery não tem mediana entre as funções de agregação, então ela sai de uma lista com os valores do mês."""
+    if achada := re.fullmatch(r"median\((\w+)\)(.*)", m["sql"]):
+        coluna, resto = achada.groups()
+        lista = para_bigquery(por_mes({**m, "sql": "array_agg(1)"}), conjunto).replace("ARRAY_AGG(1)", f"ARRAY_AGG({coluna} IGNORE NULLS)")
+        return f"SELECT mes, (SELECT PERCENTILE_CONT(x, 0.5) OVER () FROM UNNEST(valor) AS x LIMIT 1){resto} AS valor FROM ({lista.rsplit(' ORDER BY', 1)[0]}) AS meses"
+    return para_bigquery(por_mes(m), conjunto)
+
+
+def para_bigquery(sql: str, conjunto: str) -> str:
     arvore = sqlglot.parse_one(sql, read="duckdb")
     for t in arvore.find_all(sqlglot.exp.Table):
         if t.db == "ouro":
             t.set("db", sqlglot.to_identifier(conjunto))
-    return arvore.sql(dialect="bigquery").replace("MEDIAN(", "MEDIANA(")
-
-
-def mediana(sql: str) -> str:
-    """O BigQuery não tem mediana entre as funções de agregação. APPROX_QUANTILES é a saída usual, e é aproximada."""
-    while (i := sql.find("MEDIANA(")) >= 0:
-        fim, abertos = i + 8, 1
-        while abertos:
-            abertos += {"(": 1, ")": -1}.get(sql[fim], 0)
-            fim += 1
-        sql = f"{sql[:i]}APPROX_QUANTILES({sql[i + 8:fim - 1]}, 100)[OFFSET(50)]{sql[fim:]}"
-    return sql
+    return arvore.sql(dialect="bigquery")
 
 
 def configurar(m: dict, dividir: bool) -> bigquery.LoadJobConfig:
@@ -91,7 +90,7 @@ def carregar(cliente: bigquery.Client, conjunto: str, dividir: bool, banco: Path
             total += aqui
     for nome, m in metricas().items():
         visao = bigquery.Table(f"{alvo}.metrica_{nome}")
-        visao.view_query, visao.description = mediana(traduzir(por_mes(m), f"{conjunto}")), m["definicao"]
+        visao.view_query, visao.description = traduzir(m, conjunto), m["definicao"]
         cliente.delete_table(visao, not_found_ok=True)
         cliente.create_table(visao)
     return total
@@ -101,12 +100,11 @@ def conferir(cliente: bigquery.Client, conjunto: str, banco: Path = BANCO) -> li
     diferentes = []
     with duckdb.connect(str(banco), read_only=True) as db:
         for nome, m in metricas().items():
-            folga = 0.1 if "median(" in m["sql"] else 1e-6
             aqui = {str(a): float(b) for a, b in db.execute(por_mes(m)).fetchall() if b is not None}
             la = {(a.isoformat() if isinstance(a, date) else str(a)): float(b) for a, b in cliente.query(f"SELECT mes, valor FROM `{cliente.project}.{conjunto}.metrica_{nome}`").result() if b is not None}
             for mes in sorted(aqui.keys() | la.keys()):
                 x, y = aqui.get(mes), la.get(mes)
-                if x is None or y is None or abs(x - y) > folga * max(1, abs(x)):
+                if x is None or y is None or abs(x - y) > 1e-6 * max(1, abs(x)):
                     diferentes.append(f"{m['nome']} em {mes}: {x} aqui, {y} no BigQuery")
     return diferentes
 
@@ -123,7 +121,7 @@ def principal() -> None:
     if diferentes:
         print(*diferentes, sep="\n")
         sys.exit(f"{len(diferentes)} números diferentes")
-    print("Todas as métricas, mês a mês, deram o mesmo número. As medianas são aproximadas no BigQuery e podem variar até 10%.")
+    print("Todas as métricas, mês a mês, deram o mesmo número.")
 
 
 if __name__ == "__main__":

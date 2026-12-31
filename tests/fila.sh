@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 KVNODE="${KVNODE:-kvnode}" KAFKA="${KAFKA:-localhost:9092}" PASTA=$(mktemp -d) NO=http://localhost:8201
-trap 'kill -9 $(jobs -p) 2>/dev/null || true; rm -rf "$PASTA"' EXIT
+trap 'fim=$?; kill -9 $(jobs -p) 2>/dev/null || true; [ $fim = 0 ] || tail -n 15 "$PASTA"/*.txt; rm -rf "$PASTA"' EXIT
 "$KVNODE" -id 1 -addr :8201 -dados "$PASTA/dados" > "$PASTA/no.txt" 2>&1 &
 sleep 2
 rm -f dados/ao_vivo.duckdb dados/ao_vivo.duckdb.wal

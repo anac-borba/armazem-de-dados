@@ -12,7 +12,7 @@ from nuvem import bigquery as bq  # noqa: E402
 
 @pytest.mark.parametrize("nome", list(bq.metricas()))
 def test_metrica_vira_sql_do_bigquery(nome):
-    sql = bq.mediana(bq.traduzir(bq.por_mes(bq.metricas()[nome]), "outro"))
+    sql = bq.traduzir(bq.metricas()[nome], "outro")
     sqlglot.parse_one(sql, read="bigquery")
     assert "outro." in sql and "ouro." not in sql
     assert not re.search(r"\bMEDIAN|FILTER|::", sql), sql
