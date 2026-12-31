@@ -13,7 +13,7 @@ from painel.medidor import Medidor
 
 def test_odcs_valida_no_esquema_oficial_e_leva_tudo():
     jsonschema = pytest.importorskip("jsonschema")
-    import open_data_contract_standard as odcs
+    odcs = pytest.importorskip("open_data_contract_standard")
 
     esquema = json.loads((Path(odcs.__file__).parent / "schema.json").read_text())
     for c in ler()[0]:
