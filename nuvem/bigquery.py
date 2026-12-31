@@ -59,7 +59,7 @@ def para_bigquery(sql: str, conjunto: str) -> str:
     for t in arvore.find_all(sqlglot.exp.Table):
         if t.db == "ouro":
             t.set("db", sqlglot.to_identifier(conjunto))
-    return arvore.sql(dialect="bigquery")
+    return arvore.sql(dialect="bigquery").replace("TIMESTAMP_TRUNC(", "DATE_TRUNC(")
 
 
 def configurar(m: dict, dividir: bool) -> bigquery.LoadJobConfig:
