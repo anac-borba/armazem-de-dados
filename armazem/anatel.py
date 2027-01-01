@@ -36,6 +36,9 @@ def carregar(banco: Path = BANCO, chegada: Path = CHEGADA, onde: str = "true") -
         db.execute(f"CREATE TABLE {t.destino} AS SELECT * EXCLUDE (_motivo) FROM certo WHERE _motivo IS NULL")
         db.execute("CREATE TABLE bronze.anatel_quarentena AS SELECT * FROM certo WHERE _motivo IS NOT NULL")
         db.execute("DROP VIEW certo; DROP VIEW veio")
+        db.execute("CREATE TABLE bronze.ibge_populacao (municipio VARCHAR, ano INTEGER, pessoas INTEGER)")
+        if (chegada / "populacao.csv").exists():
+            db.execute(f"INSERT INTO bronze.ibge_populacao SELECT * FROM read_csv('{chegada}/populacao.csv', header = true, columns = {{municipio: 'VARCHAR', ano: 'INTEGER', pessoas: 'INTEGER'}})")
         return tuple(db.execute(f"SELECT (SELECT count(*) FROM {t.destino}), (SELECT count(*) FROM bronze.anatel_quarentena)").fetchone())
 
 

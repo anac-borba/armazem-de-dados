@@ -71,6 +71,7 @@ def buscar(pasta: Path = CHEGADA) -> dict:
             baixar(f"{GUARDADA}/{nome}", arquivo)
             if hashlib.sha256(arquivo.read_bytes()).hexdigest() != r["sha256"]:
                 raise OSError(f"{nome} chegou diferente do que foi guardado")
+    baixar(f"{GUARDADA}/populacao.csv", pasta / "populacao.csv")
     return resumo
 
 

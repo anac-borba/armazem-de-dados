@@ -7,6 +7,8 @@ from armazem.anatel import carregar, contrato, montar
 from armazem.carregar import ContratoQuebrado
 from armazem.contratos import RAIZ
 from armazem.plantar import trocar
+from fontes.populacao import ler
+from painel.mudancas import fora_do_costume
 from painel.reclamacoes import marca, menos_meses
 
 BASE = {"extraido_em": "2026-12-10", "quantidade": "2", "ano": "2020", "mes": "1", "uf": "GO", "cidade": "Goiânia", "municipio": "5208707", "canal": "Call center", "condicao": "Nova",
@@ -70,3 +72,15 @@ def test_conferencias_nao_pioraram():
     r = json.loads((RAIZ / "docs/plantados.json").read_text())
     assert r["total"]["historico"] >= 78 and r["falsos"]["historico"] / r["linhas"] <= 0.0015
     assert json.loads((RAIZ / "docs/mutacoes-anatel.json").read_text())["nota"] >= 90
+
+
+def test_mes_curto_nao_parece_queda():
+    assert not fora_do_costume([31_000] * 12 + [28_000], [31] * 12 + [28])[0]
+    longe, costume = fora_do_costume([3_000 + i % 3 * 10 for i in range(12)] + [4_500], [30] * 13)
+    assert longe and 3_000 <= costume <= 3_020
+    assert not fora_do_costume([30] * 12 + [90], [30] * 13)[0]
+
+
+def test_populacao_do_ibge():
+    serie = lambda i, v: {"localidade": {"id": i}, "serie": {"2026": v}}
+    assert ler(json.dumps([{"resultados": [{"series": [serie("5208707", "1500000"), serie("1", "...")]}]}])) == [("5208707", 2026, 1500000)]

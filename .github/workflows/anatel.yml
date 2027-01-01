@@ -1,6 +1,6 @@
 name: Base da Anatel
 on:
-  push: {branches: [main], paths: [fontes/anatel.py, .github/workflows/anatel.yml]}
+  push: {branches: [main], paths: [fontes/anatel.py, fontes/populacao.py, .github/workflows/anatel.yml]}
   schedule:
     - cron: '23 9 14 * *'
   workflow_dispatch:
@@ -10,17 +10,33 @@ jobs:
   trazer:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    permissions: {contents: write}
+    permissions: {contents: write, issues: write}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: {python-version: "3.13", cache: pip}
       - run: pip install -r requirements.txt
+      - name: O mês que já estava guardado
+        id: antes
+        run: echo "mes=$(curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/base-anatel/resumo.json" | jq -r '."atual.parquet".ultimo_mes')" >> "$GITHUB_OUTPUT"
+        continue-on-error: true
       - run: python -m fontes.anatel atualizar
+      - run: python -m fontes.populacao
       - name: Guardar num lançamento
         run: |
           gh release view base-anatel > /dev/null 2>&1 || gh release create base-anatel --latest=false --title "Base da Anatel" \
             --notes "Reclamações contra operadoras, publicadas pela Anatel em dados abertos. Mesmo conteúdo da origem, em Parquet, atualizado uma vez por mês."
-          gh release upload base-anatel dados/anatel/*.parquet dados/anatel/resumo.json --clobber
+          gh release upload base-anatel dados/anatel/*.parquet dados/anatel/resumo.json dados/anatel/populacao.csv --clobber
         env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}"}
+      - name: O que mudou no mês
+        run: |
+          python -m armazem.anatel
+          python -m painel.mudancas | tee nota.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Avisar quando chega um mês novo
+        run: |
+          agora=$(jq -r '."atual.parquet".ultimo_mes' dados/anatel/resumo.json)
+          if [ -n "$ANTES" ] && [ "$agora" != "$ANTES" ]; then
+            gh issue create --title "$(head -1 nota.md | cut -c3-)" --body "$(tail -n +3 nota.md)"
+          fi
+        env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", ANTES: "${{ steps.antes.outputs.mes }}"}

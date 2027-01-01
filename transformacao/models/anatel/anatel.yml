@@ -5,6 +5,8 @@ sources:
   tables:
   - name: anatel_reclamacoes
     description: Dado real. Reclamações contra operadoras, publicadas pela Anatel.
+  - name: ibge_populacao
+    description: Dado real. População estimada de cada município.
   - name: anatel_quarentena
     description: Linhas da Anatel que não cumpriram o contrato, com o motivo.
 models:
@@ -35,6 +37,7 @@ models:
   - {name: municipio_id, data_type: VARCHAR, description: Código do IBGE. 0 quando a pessoa não informou, data_tests: [unique, not_null]}
   - {name: nome, data_type: VARCHAR, description: Nome, data_tests: [not_null]}
   - {name: uf, data_type: VARCHAR, description: Estado}
+  - {name: pessoas, data_type: INTEGER, description: População estimada pelo IBGE. Vazia quando o IBGE não tem o município}
 - name: dim_empresa
   description: Operadoras, com as grafias e marcas da mesma empresa juntas
   config: {contract: {enforced: true}}
