@@ -19,3 +19,5 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: ./montar.sh
       - run: python -m armazem.mutar --minimo 90
+      - run: python -m armazem.mutar --anatel --minimo 90
+      - run: python -m armazem.plantar

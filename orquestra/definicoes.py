@@ -16,7 +16,8 @@ from armazem.contratos import RAIZ, Tabela, ler
 from armazem.lago import publicar
 
 QUARENTENA_ACEITA = 0.01
-CONTRATOS, TABELAS = ler()
+CONTRATOS, TODAS = ler()
+TABELAS = [t for t in TODAS if t.banco == "armazem"]
 CHEGADA = RAIZ / "dados/chegada"
 REAIS = {"github", "sites"}
 FONTES = list(dict.fromkeys(t.fonte for t in TABELAS))

@@ -18,6 +18,7 @@ class Tabela:
     descricao: str
     grao: str
     guarda: str
+    banco: str = "armazem"
 
     @property
     def destino(self) -> str:
@@ -27,7 +28,7 @@ class Tabela:
 def ler(pasta: Path = RAIZ / "contratos") -> tuple[list[dict], list[Tabela]]:
     contratos = [yaml.safe_load(p.read_text()) for p in sorted(pasta.glob("*.yml"))]
     tabelas = [
-        Tabela(c["fonte"], nome, t["campos"], t["chave"], t.get("regras", {}), t["descricao"], t["grao"], t["guarda"])
+        Tabela(c["fonte"], nome, t["campos"], t["chave"], t.get("regras", {}), t["descricao"], t["grao"], t["guarda"], c.get("banco", "armazem"))
         for c in contratos
         for nome, t in c["tabelas"].items()
     ]

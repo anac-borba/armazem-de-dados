@@ -50,7 +50,8 @@ def _moldura(titulo: str, alto: int, corpo: str, topo: float, formato, y) -> str
     return f'<svg viewBox="0 0 {L} {alto}" role="{"group" if "tabindex" in corpo or "href" in corpo else "img"}" aria-label="{escape(titulo)}">{grade}{corpo}</svg>'
 
 
-def linha(titulo: str, serie: list[tuple[date, float]], formato, marcas: list[tuple[date, str]] = (), cor: str = "a", alto: int = 220) -> str:
+def linha(titulo: str, serie: list[tuple[date, float]], formato, marcas: list[tuple[date, str]] = (), cor: str = "a", alto: int = 220, mensal: bool = False) -> str:
+    quando = (lambda d: mes(f"{d:%Y-%m}")) if mensal else dia
     topo = max((v for _, v in serie), default=1)
     maximo, base, n = escala(topo)[-1], alto - 26, max(len(serie) - 1, 1)
     x = lambda i: 50 + i * (L - 62) / n
@@ -67,9 +68,12 @@ def linha(titulo: str, serie: list[tuple[date, float]], formato, marcas: list[tu
                 ultimo = px
     corpo += f'<path class="area {cor}" d="M{x(0):.1f},{base} L{pontos.replace(" ", " L")} L{x(len(serie) - 1):.1f},{base} Z" /><polyline class="traco {cor}" points="{pontos}" />'
     for i, (d, _) in enumerate(serie):
-        if d.day == 1 and x(i) < L - 24 or (len(serie) <= 35 and i % 7 == 0 and d.day != 1 and x(i) < L - 24):
+        if mensal:
+            if d.month == 1 and x(i) < L - 24:
+                corpo += f'<text class=eixo x={x(i):.1f} y={alto - 6} text-anchor=middle>{d.year}</text>'
+        elif d.day == 1 and x(i) < L - 24 or (len(serie) <= 35 and i % 7 == 0 and d.day != 1 and x(i) < L - 24):
             corpo += f'<text class=eixo x={x(i):.1f} y={alto - 6} text-anchor=middle>{dia(d) if len(serie) <= 35 else MESES[d.month - 1]}</text>'
-    dados = "|".join(f"{x(i):.1f};{y(v):.1f};{dia(d)};{formato(v)}" for i, (d, v) in enumerate(serie))
+    dados = "|".join(f"{x(i):.1f};{y(v):.1f};{quando(d)};{formato(v)}" for i, (d, v) in enumerate(serie))
     return f'<div class=interativo data-pontos="{escape(dados)}">{_moldura(titulo, alto, corpo, topo, formato, y)}</div>'
 
 

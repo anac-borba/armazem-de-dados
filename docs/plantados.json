@@ -1,0 +1,123 @@
+{
+ "aprendeu": "2023 e 2024 para escolher os cortes, até 2025 para a medida final",
+ "mediu": 2026,
+ "linhas": 990689,
+ "rodadas": 5,
+ "cortes": {
+  "poucas": 20,
+  "folga": 1,
+  "volume": 0.2
+ },
+ "total": {
+  "basico": 33.3,
+  "historico": 81.0
+ },
+ "falsos": {
+  "basico": 0,
+  "historico": 1004.4
+ },
+ "volume": {
+  "casos": 462,
+  "falsos": 55
+ },
+ "tipos": [
+  {
+   "erro": "Campo vazio",
+   "plantados": 600,
+   "basico": 100.0,
+   "historico": 100.0
+  },
+  {
+   "erro": "Mês que não existe",
+   "plantados": 600,
+   "basico": 100.0,
+   "historico": 100.0
+  },
+  {
+   "erro": "Mês que ainda não chegou",
+   "plantados": 600,
+   "basico": 100.0,
+   "historico": 100.0
+  },
+  {
+   "erro": "Colunas trocadas",
+   "plantados": 600,
+   "basico": 100.0,
+   "historico": 100.0
+  },
+  {
+   "erro": "Estado de outro lugar",
+   "plantados": 600,
+   "basico": 0.0,
+   "historico": 100.0
+  },
+  {
+   "erro": "Código de outro município",
+   "plantados": 600,
+   "basico": 0.0,
+   "historico": 100.0
+  },
+  {
+   "erro": "Nome digitado errado",
+   "plantados": 600,
+   "basico": 0.0,
+   "historico": 92.7
+  },
+  {
+   "erro": "Letras trocadas na conversão",
+   "plantados": 600,
+   "basico": 0.0,
+   "historico": 100.0
+  },
+  {
+   "erro": "Problema de outro assunto",
+   "plantados": 600,
+   "basico": 0.0,
+   "historico": 72.3
+  },
+  {
+   "erro": "Serviço de outra linha",
+   "plantados": 600,
+   "basico": 0.0,
+   "historico": 36.7
+  },
+  {
+   "erro": "Dois zeros a mais na quantidade",
+   "plantados": 600,
+   "basico": 0.0,
+   "historico": 69.9
+  },
+  {
+   "erro": "Linha copiada",
+   "plantados": 600,
+   "basico": 0.0,
+   "historico": 0.2
+  },
+  {
+   "erro": "Estado que não chegou",
+   "plantados": 200,
+   "basico": 0.0,
+   "historico": 100.0
+  },
+  {
+   "erro": "Estado com um terço a menos",
+   "plantados": 200,
+   "basico": 0.0,
+   "historico": 96.0
+  },
+  {
+   "erro": "Empresa em dobro",
+   "plantados": 200,
+   "basico": 0.0,
+   "historico": 96.5
+  }
+ ],
+ "sem_plantar": {
+  "quantidade fora do comum": 531,
+  "estado, código e nome do município não combinam": 387,
+  "serviço que a empresa não vende": 84,
+  "empresa nunca vista": 26,
+  "problema que não é desse assunto": 9,
+  "problema que não existe nesse serviço": 9
+ }
+}

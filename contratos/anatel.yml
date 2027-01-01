@@ -1,0 +1,32 @@
+fonte: anatel
+sistema: Anatel
+repositorio: https://www.gov.br/anatel/pt-br/dados/dados-abertos
+dona: Ana Clara Alcântara
+atualizacao: uma vez por mês
+real: true
+banco: anatel
+tabelas:
+  reclamacoes:
+    descricao: Reclamações, denúncias e pedidos sobre operadoras, de todo o Brasil, desde 2015. Publicadas em dados abertos, sem nenhum dado de quem reclamou.
+    grao: um grupo de reclamações iguais no mesmo mês e município
+    chave: []
+    guarda: sem prazo, porque não tem dado pessoal
+    campos:
+      extraido_em: {tipo: DATE, obrigatorio: true, descricao: Dia em que a Anatel tirou o dado do sistema dela}
+      quantidade: {tipo: INTEGER, obrigatorio: true, descricao: Quantas reclamações a linha soma}
+      ano: {tipo: INTEGER, obrigatorio: true, descricao: Ano da reclamação}
+      mes: {tipo: INTEGER, obrigatorio: true, descricao: Mês da reclamação}
+      uf: {tipo: VARCHAR, descricao: Estado}
+      cidade: {tipo: VARCHAR, descricao: Nome do município}
+      municipio: {tipo: VARCHAR, descricao: Código do município no IBGE}
+      canal: {tipo: VARCHAR, obrigatorio: true, descricao: Por onde a pessoa reclamou}
+      condicao: {tipo: VARCHAR, obrigatorio: true, descricao: "Nova, reaberta ou reencaminhada"}
+      tipo: {tipo: VARCHAR, obrigatorio: true, descricao: "Reclamação, denúncia, pedido de informação e outros"}
+      servico: {tipo: VARCHAR, obrigatorio: true, descricao: "Celular, internet, telefone fixo ou TV, pela sigla"}
+      empresa: {tipo: VARCHAR, obrigatorio: true, descricao: Marca da operadora}
+      assunto: {tipo: VARCHAR, obrigatorio: true, descricao: Assunto escolhido na hora de reclamar}
+      problema: {tipo: VARCHAR, obrigatorio: true, descricao: Problema dentro do assunto}
+    regras:
+      mês que não existe: "mes BETWEEN 1 AND 12"
+      mês depois da leitura: "make_date(ano, greatest(least(mes, 12), 1), 1) <= extraido_em"
+      quantidade sem sentido: "quantidade > 0"

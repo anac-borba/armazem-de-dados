@@ -1,16 +1,23 @@
 # Data Warehouse
 
-A data warehouse and BI site that bring together four of my projects: [Monitor de Erros](https://github.com/anac-borba/monitor-de-erros) (error tracking), [Corpora](https://github.com/anac-borba/corpora) (support knowledge base), [Cora](https://github.com/anac-borba/Cora) (personal finance) and [Render Farm](https://github.com/anac-borba/render-farm).
+A data warehouse and BI site in two parts: four of my projects ([error tracking](https://github.com/anac-borba/monitor-de-erros), [support knowledge base](https://github.com/anac-borba/corpora), [personal finance](https://github.com/anac-borba/Cora) and [render farm](https://github.com/anac-borba/render-farm)) in one model, and a public base of **24 million telecom complaints** from Anatel, the Brazilian regulator.
 
 **[See the dashboards](https://anac-borba.github.io/armazem-de-dados/)** (in Portuguese) · [Português](README.md)
 
-![Site health dashboard](docs/painel.jpg)
+![Telecom complaints dashboard](docs/painel.jpg)
 
-Each system answers questions about itself. The warehouse answers what none of them can answer alone, such as how many extra support questions arrive when part of a site breaks.
+## Three results
+
+- **What the data showed.** Complaints from people who cannot cancel a telecom service grew 29% in a year, while all complaints grew 7% ([dashboard, in Portuguese](https://anac-borba.github.io/armazem-de-dados/reclamacoes/)).
+- **What almost went wrong.** Five months of 2020 appear in both files the agency publishes. Adding them up would count 1.27 million records twice, with no error on screen.
+- **How far to trust it.** I planted known errors in 990,000 real rows. Common checks found 33% of them, and checks that learn from earlier years found 81% ([method, in Portuguese](docs/decisoes/0018-plantar-erros-em-dado-real.md)).
 
 > [!NOTE]
-> The [deliveries page](https://anac-borba.github.io/armazem-de-dados/entregas/) uses real data from GitHub and from my live sites. Everything else is simulated. My projects have little real traffic, so I run each project's real code over an invented scenario from July to December 2026. No customer or bank data is used.
+> The [complaints](https://anac-borba.github.io/armazem-de-dados/reclamacoes/) and [deliveries](https://anac-borba.github.io/armazem-de-dados/entregas/) pages use real data. Everything else is simulated: it runs the real code of four of my projects over an invented scenario. No customer or bank data is used.
 
+## What is inside
+
+- **24 million real rows.** The public complaints base is loaded, modelled and tested in 41 seconds on two cores. A monthly job keeps its own verified Parquet copy.
 - **Data contracts.** A schema change stops the load. A bad row goes to quarantine with its reason.
 - **Star schema** with eleven facts and twelve dimensions. Date and module are conformed across systems.
 - **Real data, daily.** Test and deployment history from my 16 repositories is pulled from the GitHub API every day and feeds a [deliveries page](https://anac-borba.github.io/armazem-de-dados/entregas/) with DORA-style metrics. It is kept apart from the simulated data.
@@ -26,7 +33,9 @@ Each system answers questions about itself. The warehouse answers what none of t
 - **Measured.** With sorted files, a query over 20 million rows opens 2 blocks instead of 163. Up to 50 million rows on one machine, DuckDB was 4 to 16 times faster than Spark ([numbers, in Portuguese](docs/desempenho.md)).
 - **Data protection.** A catalogue with sensitivity and retention for every field, and a command that erases a person from every layer.
 
-The dbt project has 167 tests, and the Python code has 79. They check that no error counted by the source is lost and that incremental and full loads match row by row. With one million errors (1.8 million rows), loading takes 3.5 s and the dbt build with tests takes 9.7 s on two cores.
+The dbt project has 198 tests, and the Python code has 88. They check, among other things, that no record from the source is lost and that incremental and full loads match row by row.
+
+## Run
 
 ```bash
 pip install -r requirements.txt && npm install

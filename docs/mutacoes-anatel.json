@@ -1,0 +1,150 @@
+{
+ "antes": null,
+ "nota": 100.0,
+ "estragos": [
+  {
+   "arquivo": "models/anatel/dim_municipio.sql",
+   "linha": 3,
+   "tipo": "filtro retirado",
+   "antes": "where municipio is not null group by 1",
+   "resultado": "percebido",
+   "quem": "dim_municipio"
+  },
+  {
+   "arquivo": "models/anatel/dim_municipio.sql",
+   "linha": 4,
+   "tipo": "linhas iguais fundidas",
+   "antes": "union all",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/anatel/fato_reclamacao.sql",
+   "linha": 2,
+   "tipo": "soma trocada por máximo",
+   "antes": "sum(",
+   "resultado": "percebido",
+   "quem": "nenhuma_reclamacao_perdida"
+  },
+  {
+   "arquivo": "models/anatel/fato_reclamacao.sql",
+   "linha": 5,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "nenhuma_reclamacao_perdida"
+  },
+  {
+   "arquivo": "models/anatel/fato_reclamacao.sql",
+   "linha": 6,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "nenhuma_reclamacao_perdida"
+  },
+  {
+   "arquivo": "models/anatel/fato_reclamacao.sql",
+   "linha": 6,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "nenhuma_reclamacao_perdida"
+  },
+  {
+   "arquivo": "models/anatel/fato_reclamacao.sql",
+   "linha": 6,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "nenhuma_reclamacao_perdida"
+  },
+  {
+   "arquivo": "models/anatel/prt_reclamacoes.sql",
+   "linha": 2,
+   "tipo": "filtro retirado",
+   "antes": "where _arquivo = 'atual'",
+   "resultado": "percebido",
+   "quem": "prt_reclamacoes"
+  },
+  {
+   "arquivo": "models/anatel/prt_reclamacoes.sql",
+   "linha": 12,
+   "tipo": "linha sem par descartada",
+   "antes": "left join",
+   "resultado": "percebido",
+   "quem": "prt_reclamacoes"
+  },
+  {
+   "arquivo": "models/anatel/prt_reclamacoes.sql",
+   "linha": 13,
+   "tipo": "linha sem par descartada",
+   "antes": "left join",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/anatel/prt_reclamacoes.sql",
+   "linha": 14,
+   "tipo": "linha sem par descartada",
+   "antes": "left join",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/anatel/prt_reclamacoes.sql",
+   "linha": 15,
+   "tipo": "linha sem par descartada",
+   "antes": "left join",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/anatel/prt_reclamacoes.sql",
+   "linha": 16,
+   "tipo": "linha sem par descartada",
+   "antes": "left join",
+   "resultado": "percebido",
+   "quem": "prt_reclamacoes"
+  },
+  {
+   "arquivo": "models/anatel/prt_reclamacoes.sql",
+   "linha": 17,
+   "tipo": "linha sem par descartada",
+   "antes": "left join",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/anatel/prt_reclamacoes.sql",
+   "linha": 5,
+   "tipo": "limite incluído ou excluído",
+   "antes": "<",
+   "resultado": "percebido",
+   "quem": "prt_reclamacoes"
+  },
+  {
+   "arquivo": "models/anatel/prt_reclamacoes.sql",
+   "linha": 6,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "sem efeito",
+   "quem": ""
+  },
+  {
+   "arquivo": "models/anatel/prt_reclamacoes.sql",
+   "linha": 12,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "prt_reclamacoes"
+  },
+  {
+   "arquivo": "models/anatel/prt_reclamacoes.sql",
+   "linha": 12,
+   "tipo": "condição afrouxada",
+   "antes": "and",
+   "resultado": "percebido",
+   "quem": "prt_reclamacoes"
+  }
+ ]
+}

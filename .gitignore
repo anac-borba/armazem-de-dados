@@ -7,6 +7,7 @@ _site/
 *.duckdb
 *.duckdb.wal
 transformacao/target/
+transformacao/target-anatel/
 transformacao/logs/
 transformacao/dbt_packages/
 transformacao/.user.yml

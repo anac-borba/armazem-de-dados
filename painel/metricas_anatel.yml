@@ -1,0 +1,30 @@
+# Métricas da base da Anatel. Um período é sempre de meses inteiros.
+reclamacoes:
+  nome: Reclamações
+  painel: reclamacoes
+  definicao: Reclamações contra operadoras registradas na Anatel. Denúncias, pedidos de informação, sugestões e elogios ficam de fora.
+  tabela: fato_reclamacao
+  dia: mes_id
+  sql: sum(quantidade)
+  onde: contato_id IN (SELECT contato_id FROM ouro.dim_contato WHERE tipo = 'Reclamação')
+  bom: menos
+reclamacoes_reabertas:
+  nome: Reabertas
+  painel: reclamacoes
+  definicao: De cada cem reclamações, quantas foram abertas de novo porque a pessoa não aceitou a resposta da operadora.
+  tabela: fato_reclamacao
+  dia: mes_id
+  sql: 100.0 * sum(quantidade) FILTER (contato_id IN (SELECT contato_id FROM ouro.dim_contato WHERE condicao = 'Reaberta')) / sum(quantidade)
+  onde: contato_id IN (SELECT contato_id FROM ouro.dim_contato WHERE tipo = 'Reclamação')
+  unidade: "%"
+  casas: 1
+  bom: menos
+reclamacoes_cancelamento:
+  nome: Sobre cancelamento
+  painel: reclamacoes
+  definicao: Reclamações de quem não consegue cancelar, pediu e não foi atendido, ou teve o serviço cancelado sem pedir.
+  tabela: fato_reclamacao
+  dia: mes_id
+  sql: sum(quantidade)
+  onde: contato_id IN (SELECT contato_id FROM ouro.dim_contato WHERE tipo = 'Reclamação') AND problema_id IN (SELECT problema_id FROM ouro.dim_problema WHERE tema = 'Cancelamento')
+  bom: menos

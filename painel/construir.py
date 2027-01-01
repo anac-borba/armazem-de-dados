@@ -16,17 +16,20 @@ import duckdb
 import yaml
 
 from armazem.acesso import perfis
+from armazem.anatel import ALVO
+from armazem.anatel import BANCO as BANCO_ANATEL
 from armazem.contratos import RAIZ, ler
 from armazem.duplicados import suspeitos
 from armazem.odcs import escrever as escrever_odcs
 from painel.graficos import barras, colunas, dia, linha, mes, numero, tabela
 from painel.linhagem import Linhagem
 from painel.medidor import Medidor
+from painel.reclamacoes import DICIONARIO, Reclamacoes
 
 AQUI, SAIDA = Path(__file__).parent, RAIZ / "_site"
 MES_INTEIRO = "Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro".split()
 REPO = "https://github.com/anac-borba/armazem-de-dados"
-MENU = [("", "Conclusões"), ("saude", "Saúde dos sites"), ("atendimento", "Atendimento"), ("financas", "Finanças"), ("operacao", "Operação"), ("seguranca", "Segurança"), ("entregas", "Entregas"), ("qualidade", "Qualidade"), ("metricas", "Métricas"), ("consultar", "Consultar"), ("catalogo", "Catálogo"), ("arquitetura", "Arquitetura")]
+MENU = [("", "Conclusões"), ("reclamacoes", "Reclamações"), ("saude", "Saúde dos sites"), ("atendimento", "Atendimento"), ("financas", "Finanças"), ("operacao", "Operação"), ("seguranca", "Segurança"), ("entregas", "Entregas"), ("qualidade", "Qualidade"), ("metricas", "Métricas"), ("consultar", "Consultar"), ("catalogo", "Catálogo"), ("arquitetura", "Arquitetura")]
 CSP = "default-src 'none';style-src 'self' 'unsafe-inline';script-src 'self';connect-src https://81a0hhino9.execute-api.us-east-2.amazonaws.com;font-src 'self';img-src 'self' data:;base-uri 'none';form-action 'none'"
 AVISO = "<p class=aviso>Os números são simulados. Os dados saem do código de verdade dos meus projetos, rodando um cenário inventado de julho a dezembro de 2026.</p>"
 
@@ -36,8 +39,8 @@ def apelido(t: str) -> str:
 
 
 class Site:
-    def __init__(self, db: duckdb.DuckDBPyConnection):
-        self.db, self.m = db, Medidor(db)
+    def __init__(self, db: duckdb.DuckDBPyConnection, anatel: duckdb.DuckDBPyConnection):
+        self.db, self.m, self.anatel = db, Medidor(db), Reclamacoes(anatel)
         self.fim: date = db.execute("SELECT max(data_id) FROM ouro.fato_ocorrencia").fetchone()[0]
         self.inicio = self.fim - timedelta(days=29)
         self.comeco: date = db.execute("SELECT min(data_id) FROM ouro.fato_ocorrencia").fetchone()[0]
@@ -47,8 +50,8 @@ class Site:
         nomes = [c[0] for c in r.description]
         return [dict(zip(nomes, x, strict=True)) for x in r.fetchall()]
 
-    def f(self, nome: str):
-        m = self.m.metricas[nome]
+    def f(self, nome: str, medidor: Medidor | None = None):
+        m = (medidor or self.m).metricas[nome]
         return lambda v, casas=m.get("casas", 0): numero(v, casas, m.get("unidade", ""))
 
     def pagina(self, caminho: str, titulo: str, corpo: str, resumo: str, trilha: list[tuple[str, str]] = (), csp: str = CSP, cabeca: str = "") -> None:
@@ -69,10 +72,11 @@ class Site:
 <footer>Feito por <a href="https://anac-borba.github.io">Ana Clara Alcântara</a>. O código, os testes e as decisões estão no <a href="{REPO}">GitHub</a>.</footer></body></html>
 """)
 
-    def cartao(self, nome: str, raiz: str, inicio: date | None = None, fim: date | None = None, comparar: bool = True, **filtros) -> str:
-        m = self.m.metricas[nome]
-        agora, antes = self.m.comparar(nome, inicio or self.inicio, fim or self.fim, **filtros)
-        f = self.f(nome)
+    def cartao(self, nome: str, raiz: str, inicio: date | None = None, fim: date | None = None, comparar: bool = True, medidor: Medidor | None = None, **filtros) -> str:
+        medidor = medidor or self.m
+        m = medidor.metricas[nome]
+        agora, antes = medidor.comparar(nome, inicio or self.inicio, fim or self.fim, **filtros)
+        f = self.f(nome, medidor)
         if not comparar:
             mudou, tom = "ainda sem período anterior completo", ""
         elif antes is None or agora is None or (antes == 0 and agora == 0):
@@ -88,6 +92,11 @@ class Site:
 
     def cartoes(self, nomes: list[str], raiz: str, **k) -> str:
         return "<dl class=cartoes>" + "".join(self.cartao(n, raiz, **k) for n in nomes) + "</dl>"
+
+    def reclamacoes(self) -> None:
+        a = self.anatel
+        cartoes = self.cartoes(["reclamacoes", "reclamacoes_reabertas", "reclamacoes_cancelamento"], "../", inicio=a.inicio, fim=a.fim, medidor=a.m)
+        self.pagina("reclamacoes", "Reclamações", a.corpo(cartoes), "24 milhões de linhas reais da Anatel: do que o Brasil reclama, o que mais cresceu e quem mais deixa a pessoa sem solução.")
 
     def saude(self) -> None:
         f = self.f("erros")
@@ -311,6 +320,7 @@ class Site:
         a_mais, dias = sum(c["perguntas_a_mais"] for c in crises), sum(c["dias"] for c in crises)
         espalhada = next(a for a in self.alertas() if a["regra_id"] == "senha_espalhada" and a["vezes"] >= 100)
         itens = [
+            self.anatel.conclusao(),
             ("Versão com defeito grave enche o suporte", f"Foram {len(crises)} versões assim no semestre. Nos {dias} dias em que ficaram no ar, chegaram {numero(a_mais)} perguntas a mais do que o normal. O Monitor avisa na primeira ocorrência, então o suporte pode saber da falha no mesmo dia.", "atendimento/", "Ver o atendimento"),
             (f"{por[0][0]} é o site que mais quebra", f"Dos {numero(total)} erros dos últimos 30 dias, {numero(100 * por[0][1] / total)}% foram nele. É por onde eu começaria.", "saude/", "Ver a saúde dos sites"),
             ("Alguns guias precisam ser reescritos", f"“{escape(guias[0]['titulo'])}” e “{escape(guias[1]['titulo'])}” recebem muita pergunta e quase não ajudam: {numero(guias[0]['ajudou'])}% e {numero(guias[1]['ajudou'])}% de avaliações boas.", "atendimento/", "Ver os guias"),
@@ -318,7 +328,8 @@ class Site:
             ("Um ataque passou pelo bloqueio, mas não pelo armazém", f"Em {dia(espalhada['data_id'])}, sessenta endereços da mesma rede erraram a senha {numero(espalhada['vezes'])} vezes. Nenhum errou o bastante para ser bloqueado, e só a soma da rede mostrou o ataque.", "seguranca/", "Ver a segurança"),
             (f"O mês deve fechar perto de {numero(atual['previsto'], 0, 'R$')}", f"A mesma conta, refeita nos meses que já fecharam, errou {numero(erro, 1, '%')} em média.", "financas/", "Ver as finanças"),
         ]
-        corpo = f"""<h1>Quatro sistemas, um armazém</h1><p class=abre>Juntei os dados do Monitor de Erros, do Corpora, do Cora e do Render Farm num só lugar, para responder perguntas que nenhum deles responde sozinho. Estas são as conclusões até {dia(self.fim)}.</p>{AVISO}
+        corpo = f"""<h1>Quatro sistemas, um armazém</h1><p class=abre>Juntei os dados do Monitor de Erros, do Corpora, do Cora e do Render Farm num só lugar, para responder perguntas que nenhum deles responde sozinho, e acrescentei uma base pública com {numero(self.anatel.db.execute("SELECT count(*) FROM bronze.anatel_reclamacoes").fetchone()[0] / 1e6)} milhões de linhas. Estas são as conclusões até {dia(self.fim)}.</p>
+<p class=aviso>A primeira conclusão usa dados reais da Anatel. As outras são simuladas: saem do código de verdade dos meus projetos, rodando um cenário inventado de julho a dezembro de 2026.</p>
 <ol class=conclusoes>{"".join(f'<li><h2>{t}</h2><div><p>{x}</p><p><a href="{c}">{r}</a></p></div></li>' for t, x, c, r in itens)}</ol>{self.chamada_real()}"""
         self.pagina("", "Conclusões", corpo, "Data warehouse e BI dos projetos de Ana Clara Alcântara: três camadas, modelo estrela, contratos de dados e painéis.")
 
@@ -331,7 +342,7 @@ class Site:
 
     def qualidade(self) -> None:
         ler_json = lambda n: json.loads((RAIZ / f"docs/{n}.json").read_text())
-        mutacoes, nomes = ler_json("mutacoes"), ler_json("duplicados")
+        mutacoes, nomes, plantados = ler_json("mutacoes"), ler_json("duplicados"), ler_json("plantados")
         contam = [e for e in mutacoes["estragos"] if e["resultado"] != "sem efeito"]
         por_tipo = Counter(e["tipo"] for e in contam)
         pegos = Counter(e["tipo"] for e in contam if e["resultado"] == "percebido")
@@ -346,6 +357,11 @@ class Site:
 <section><h2>Os testes pegam erro de verdade?</h2><p>Teste que passa não prova nada sozinho. Por isso, uma ferramenta estraga as contas de propósito, uma por vez, e vê se algum teste percebe. Na primeira vez, eles perceberam só {um(mutacoes["antes"])}. Escrevi provas com a resposta já conhecida para o que escapou, e agora percebem {um(mutacoes["nota"])} dos {len(contam)} estragos que mudam algum número.</p>
 {tabela(["Estrago", "Quantos", "Percebidos"], [[t.capitalize(), numero(n), numero(pegos[t])] for t, n in por_tipo.most_common()], True)}
 <p style=margin-top:18px>A ideia se chama teste de mutação. A lista completa está em <a href="{REPO}/blob/main/docs/mutacoes.json">mutacoes.json</a>.</p></section>
+<section><h2>Erros plantados na base da Anatel</h2><p>Peguei {numero(plantados["linhas"])} linhas reais de {plantados["mediu"]}, plantei erros conhecidos e vi quantos cada conferência acha. O básico confere campo vazio, tipo, data possível e lista de valores aceitos. A outra também aprende com os anos anteriores o que costuma andar junto, como o código e o nome do município.</p>
+{tabela(["Erro plantado", "O básico acha", "Com o histórico"], [[t["erro"], um(t["basico"]), um(t["historico"])] for t in plantados["tipos"]], True)}
+<p style=margin-top:18px>Somando os erros de linha, o básico acha {um(plantados["total"]["basico"])} e o histórico leva a {um(plantados["total"]["historico"])}. O custo são {numero(plantados["falsos"]["historico"])} alarmes em linhas que não mexi, um a cada {numero(plantados["linhas"] / plantados["falsos"]["historico"])}. Muitos mostram mudanças de verdade: município que trocou de nome, município novo e empresa que cresceu rápido.</p>
+<p>A linha copiada quase nunca é achada, porque a própria Anatel publica linhas iguais que são pedidos diferentes. E a conferência de volume, que acha estado ou empresa com o total errado, também avisou em {plantados["volume"]["falsos"]} de {numero(plantados["volume"]["casos"])} meses normais.</p>
+<p class=aviso>Eu escolhi os erros e escrevi as conferências, então a nota vale para estes erros. Os cortes foram escolhidos em 2025, e a medida é a média de {plantados["rodadas"]} sorteios em {plantados["mediu"]}. O passo a passo está na <a href="{REPO}/blob/main/docs/decisoes/0018-plantar-erros-em-dado-real.md">decisão 18</a>.</p></section>
 <section><h2>Dias fora do normal</h2><p>Para cada tabela que recebe dado todo dia, comparo o número de linhas com os mesmos tipos de dia das oito semanas anteriores. O que foge muito aparece aqui, inclusive um dia em que não chega nada.</p>
 {tabela(["Dia", "Tabela", "O que houve", "Linhas", "Normal", "Motivo"], [[dia(a["data_id"]), f"<code>{a['tabela']}</code>", a["tipo"], numero(a["linhas"]), numero(a["esperado"]), motivo(a)] for a in estranhos], True)}</section>
 <section><h2>O mesmo nome escrito de outro jeito</h2><p>“Farmácia Bela Vista” e “PIX ENVIADO FARM BELA VISTA LTDA” são o mesmo lugar. Comparei quatro jeitos de descobrir isso, em {numero(melhor["nomes"])} nomes inventados em que eu sei a resposta. O corte de cada um foi escolhido em outro conjunto.</p>
@@ -355,11 +371,12 @@ class Site:
         self.pagina("qualidade", "Qualidade", corpo, "Testes de mutação, dias fora do normal e nomes duplicados no armazém de dados.")
 
     def metricas(self) -> None:
-        nomes, origem = dict(MENU), Linhagem()
+        nomes, origem, da_anatel = dict(MENU), Linhagem(), Linhagem(ALVO / "manifest.json", DICIONARIO)
         corpo = "<h1>Dicionário de métricas</h1><p class=abre>Cada número tem uma definição só. Os painéis e as medidas do Power BI saem deste dicionário, então o mesmo nome nunca mostra dois valores.</p>"
-        for chave, m in self.m.metricas.items():
+        for chave, m in [*self.m.metricas.items(), *self.anatel.m.metricas.items()]:
+            mapa = origem if chave in origem.metricas else da_anatel
             corpo += f"""<section class=metrica id={chave} style=margin:0><h2>{m["nome"]}</h2><p>{m["definicao"]}</p><p class=mudou>Usada em <a href="../{m["painel"]}/">{nomes[m["painel"]]}</a>. {dict(mais="Quanto maior, melhor.", menos="Quanto menor, melhor.", nenhum="Subir ou cair não é bom nem ruim por si só.")[m["bom"]]}</p>
-<details><summary>Ver a conta e a origem</summary><p>Vem de {self.origens(origem, m["tabela"])}</p><pre><code>{escape(f"SELECT {m['sql']}{chr(10)}FROM ouro.{m['tabela']}" + (chr(10) + "WHERE " + (m.get("onde") or m.get("retrato")) if m.get("onde") or m.get("retrato") else ""))}</code></pre><pre><code>{escape(m["dax"])}</code></pre></details></section>"""
+<details><summary>Ver a conta e a origem</summary><p>Vem de {self.origens(mapa, m["tabela"])}</p><pre><code>{escape(f"SELECT {m['sql']}{chr(10)}FROM ouro.{m['tabela']}" + (chr(10) + "WHERE " + (m.get("onde") or m.get("retrato")) if m.get("onde") or m.get("retrato") else ""))}</code></pre>{f"<pre><code>{escape(m['dax'])}</code></pre>" if "dax" in m else ""}</details></section>"""
         self.pagina("metricas", "Métricas", corpo, "Definição única de cada número usado nos painéis.")
 
     def catalogo(self) -> None:
@@ -420,7 +437,7 @@ class Site:
         corpo = f"""<h1>Arquitetura</h1><p class=abre>O dado chega bruto, é limpo e depois vira tabela pronta para pergunta. Cada camada só lê a anterior.</p>
 <section><h2>Caminho do dado</h2><div class=largo tabindex=0 role=group aria-label=Desenho>{CAMINHO}</div></section>
 <section><h2>Se uma origem parar, o que para junto</h2><p>O caminho de cada número sai do mapa que o dbt escreve ao montar o modelo, então nunca fica desatualizado. Em <a href="../metricas/">Métricas</a>, cada uma mostra o próprio caminho.</p>{tabela(["Origem", "Tabela", "Métricas que dependem dela"], [[origem.sistemas.get(o, ""), f"<code>{o}</code>", ", ".join(f'<a href="../metricas/#{m}">{origem.metricas[m]["nome"]}</a>' for m in ms)] for o, ms in sorted(origem.por_origem.items(), key=lambda x: (origem.sistemas.get(x[0], ""), x[0]))], True)}</section>
-<section><h2>Modelo estrela</h2><p>Os fatos guardam o que aconteceu e as dimensões guardam com quem, onde e quando. Data e módulo são compartilhadas, e é isso que deixa comparar os sistemas.</p><div class=largo tabindex=0 role=group aria-label=Desenho>{ESTRELA}</div></section>
+<section><h2>Modelo estrela</h2><p>Os fatos guardam o que aconteceu e as dimensões guardam com quem, onde e quando. Data e módulo são compartilhadas, e é isso que deixa comparar os sistemas.</p><div class=largo tabindex=0 role=group aria-label=Desenho>{ESTRELA}</div><p style=margin-top:18px>As reclamações da Anatel têm uma estrela só delas, num banco separado: <code>fato_reclamacao</code>, ligado a <code>dim_mes</code>, <code>dim_municipio</code>, <code>dim_empresa</code>, <code>dim_problema</code> e <code>dim_contato</code>.</p></section>
 <section><h2>Qualidade</h2><p>Na última montagem, os {passou} testes do modelo passaram. Entre outras coisas, eles conferem se nenhum erro contado pelo Monitor se perdeu no caminho e se o total de cada painel bate com o fato.</p>
 {tabela(["Origem", "Linhas recebidas", "Em quarentena", "Lotes"], [[f"<code>{x['fonte']}.{x['tabela']}</code>", numero(x["linhas"]), numero(x["recusadas"]), numero(x["lotes"])] for x in q], True)}
 <p style=margin-top:18px>Motivos da quarentena: {", ".join(f"{x['motivo']} ({x['n']})" for x in motivos)}. O cenário simulado põe essas linhas ruins de propósito, para provar que o contrato pega.</p></section>
@@ -434,8 +451,8 @@ def caixa(x: int, y: int, larg: int, titulo: str, sub: str = "", forte: bool = F
 
 
 CAMINHO = (
-    '<svg class=desenho viewBox="0 0 960 414" role=img aria-label="Seis origens entram pela camada bronze, passam por prata e ouro e chegam aos painéis e ao Power BI"><path d="M170 37H200V147H226M170 105H200M170 173H200V147M170 241H200V147M170 309H200V147M170 377H200V147M380 147H410M564 147H594M748 147H770V71H792M770 147H792M770 147V223H792M303 174V226" />'
-    + "".join(caixa(0, 10 + i * 68, 170, n, s) for i, (n, s) in enumerate([("Monitor de Erros", "de hora em hora"), ("Corpora", "todo dia"), ("Cora (demonstração)", "toda semana"), ("Render Farm", "mudanças do dia"), ("GitHub, dado real", "todo dia"), ("Sites no ar, real", "todo dia")]))
+    '<svg class=desenho viewBox="0 0 960 482" role=img aria-label="Sete origens entram pela camada bronze, passam por prata e ouro e chegam aos painéis e ao Power BI"><path d="M170 37H200V147H226M170 105H200M170 173H200V147M170 241H200V147M170 309H200V147M170 377H200V147M170 445H200V147M380 147H410M564 147H594M748 147H770V71H792M770 147H792M770 147V223H792M303 174V226" />'
+    + "".join(caixa(0, 10 + i * 68, 170, n, s) for i, (n, s) in enumerate([("Monitor de Erros", "de hora em hora"), ("Corpora", "todo dia"), ("Cora (demonstração)", "toda semana"), ("Render Farm", "mudanças do dia"), ("GitHub, dado real", "todo dia"), ("Sites no ar, real", "todo dia"), ("Anatel, dado real", "todo mês")]))
     + caixa(226, 120, 154, "Bronze", "contrato conferido") + caixa(226, 226, 154, "Quarentena", "linha e motivo") + caixa(410, 120, 154, "Prata", "limpo e sem repetir") + caixa(594, 120, 154, "Ouro", "modelo estrela", True)
     + caixa(792, 44, 168, "Painéis", "este site") + caixa(792, 120, 168, "Power BI", "arquivos e medidas") + caixa(792, 196, 168, "Catálogo", "campos e prazos") + "</svg>"
 )
@@ -454,9 +471,9 @@ def construir() -> int:
     shutil.copytree(AQUI / "fontes", SAIDA / "fontes")
     for a in ("estilo.css", "dicas.js", "monitor.js"):
         shutil.copy(AQUI / a, SAIDA / a)
-    with duckdb.connect(str(RAIZ / "dados/armazem.duckdb"), read_only=True) as db:
-        s = Site(db)
-        for p in (s.conclusoes, s.saude, s.atendimento, s.financas, s.operacao, s.seguranca, s.entregas, s.qualidade, s.metricas, s.consultar, s.catalogo, s.arquitetura):
+    with duckdb.connect(str(RAIZ / "dados/armazem.duckdb"), read_only=True) as db, duckdb.connect(str(BANCO_ANATEL), read_only=True) as anatel:
+        s = Site(db, anatel)
+        for p in (s.conclusoes, s.reclamacoes, s.saude, s.atendimento, s.financas, s.operacao, s.seguranca, s.entregas, s.qualidade, s.metricas, s.consultar, s.catalogo, s.arquitetura):
             p()
     pacote = RAIZ / "dados/powerbi"
     if pacote.exists():

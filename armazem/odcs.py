@@ -11,7 +11,7 @@ from armazem.contratos import RAIZ, ler
 
 VERSAO = "v3.1.0"
 LOGICO = {"BIGINT": "integer", "INTEGER": "integer", "DOUBLE": "number", "DATE": "date", "TIMESTAMPTZ": "timestamp"}
-CADENCIA = {"de hora em hora": (1, "h"), "uma vez por dia": (1, "d"), "uma vez por semana": (7, "d")}
+CADENCIA = {"uma vez por mês": (1, "month"), "de hora em hora": (1, "h"), "uma vez por dia": (1, "d"), "uma vez por semana": (7, "d")}
 
 
 def tipo_logico(tipo: str) -> str:

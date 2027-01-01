@@ -1,0 +1,108 @@
+version: 2
+sources:
+- name: anatel
+  schema: bronze
+  tables:
+  - name: anatel_reclamacoes
+    description: Dado real. Reclamações contra operadoras, publicadas pela Anatel.
+  - name: anatel_quarentena
+    description: Linhas da Anatel que não cumpriram o contrato, com o motivo.
+models:
+- name: prt_reclamacoes
+  description: "Reclamações com um nome só para cada canal, serviço, empresa e assunto. Nos meses que vieram nos dois arquivos, vale o mais novo."
+  columns:
+  - {name: canal, data_tests: [not_null]}
+  - {name: tipo, data_tests: [not_null]}
+  - {name: servico, data_tests: [not_null]}
+  - {name: empresa, data_tests: [not_null]}
+  - {name: tema, data_tests: [not_null]}
+  - name: condicao
+    data_tests:
+    - accepted_values: {arguments: {values: [Nova, Reaberta, Reencaminhada]}}
+- name: dim_mes
+  description: Meses da base da Anatel
+  config: {contract: {enforced: true}}
+  columns:
+  - {name: mes_id, data_type: DATE, description: Primeiro dia do mês, data_tests: [unique, not_null]}
+  - {name: ano, data_type: INTEGER, description: Ano}
+  - {name: mes, data_type: INTEGER, description: Mês}
+  - {name: ano_mes, data_type: VARCHAR, description: Ano e mês}
+  - {name: dias, data_type: INTEGER, description: Dias no mês}
+- name: dim_municipio
+  description: Municípios, com o nome mais recente de cada um
+  config: {contract: {enforced: true}}
+  columns:
+  - {name: municipio_id, data_type: VARCHAR, description: Código do IBGE. 0 quando a pessoa não informou, data_tests: [unique, not_null]}
+  - {name: nome, data_type: VARCHAR, description: Nome, data_tests: [not_null]}
+  - {name: uf, data_type: VARCHAR, description: Estado}
+- name: dim_empresa
+  description: Operadoras, com as grafias e marcas da mesma empresa juntas
+  config: {contract: {enforced: true}}
+  columns:
+  - {name: empresa_id, data_type: INTEGER, description: Número da empresa, data_tests: [unique, not_null]}
+  - {name: nome, data_type: VARCHAR, description: Nome, data_tests: [unique, not_null]}
+  - {name: desde, data_type: DATE, description: Primeiro mês com reclamação}
+  - {name: ate, data_type: DATE, description: Último mês com reclamação}
+- name: dim_problema
+  description: Assuntos e problemas. O tema é o que continua valendo quando a lista da Anatel muda.
+  config: {contract: {enforced: true}}
+  columns:
+  - {name: problema_id, data_type: INTEGER, description: Número do problema, data_tests: [unique, not_null]}
+  - {name: assunto_chave, data_type: VARCHAR, description: Assunto em minúsculas}
+  - {name: problema_chave, data_type: VARCHAR, description: Problema em minúsculas}
+  - {name: tema, data_type: VARCHAR, description: "Tema, igual de 2015 até hoje", data_tests: [not_null]}
+  - {name: assunto, data_type: VARCHAR, description: Assunto}
+  - {name: problema, data_type: VARCHAR, description: Problema}
+- name: dim_contato
+  description: "Combinações de tipo, canal, condição e serviço"
+  config: {contract: {enforced: true}}
+  columns:
+  - {name: contato_id, data_type: INTEGER, description: Número da combinação, data_tests: [unique, not_null]}
+  - {name: tipo, data_type: VARCHAR, description: "Reclamação, denúncia, pedido e outros"}
+  - {name: canal, data_type: VARCHAR, description: Por onde a pessoa falou com a Anatel}
+  - {name: condicao, data_type: VARCHAR, description: "Nova, reaberta ou reencaminhada"}
+  - {name: servico, data_type: VARCHAR, description: Serviço}
+- name: fato_reclamacao
+  description: "Quantas reclamações por mês, município, empresa, problema e contato"
+  config: {contract: {enforced: true}}
+  columns:
+  - name: mes_id
+    data_type: DATE
+    description: Mês
+    data_tests:
+    - relationships: {arguments: {to: ref('dim_mes'), field: mes_id}}
+  - name: municipio_id
+    data_type: VARCHAR
+    description: Município
+    data_tests:
+    - relationships: {arguments: {to: ref('dim_municipio'), field: municipio_id}}
+  - {name: empresa_id, data_type: INTEGER, description: Empresa, data_tests: [not_null]}
+  - {name: problema_id, data_type: INTEGER, description: Problema, data_tests: [not_null]}
+  - {name: contato_id, data_type: INTEGER, description: Contato, data_tests: [not_null]}
+  - {name: quantidade, data_type: INTEGER, description: Reclamações}
+unit_tests:
+- name: mes_repetido_nos_dois_arquivos_vale_o_novo
+  description: "O mês que está nos dois arquivos entra uma vez, e nomes antigos viram os de hoje."
+  model: prt_reclamacoes
+  given:
+  - input: source('anatel', 'anatel_reclamacoes')
+    rows:
+    - {_arquivo: antiga, ano: 2019, mes: 12, uf: GO, cidade: Goiânia, municipio: '5208707', canal: Call Center, condicao: Nova, tipo: Reclamação, servico: SCM, empresa: NET, assunto: Dificuldade em cancelar, problema: p, quantidade: 3}
+    - {_arquivo: antiga, ano: 2020, mes: 1, uf: GO, cidade: Goiânia, municipio: '5208707', canal: Call Center, condicao: Nova, tipo: Reclamação, servico: SCM, empresa: OI, assunto: Cobrança, problema: p, quantidade: 9}
+    - {_arquivo: atual, ano: 2020, mes: 1, uf: GO, cidade: Goiânia, municipio: null, canal: Mobile app, condicao: Nova, tipo: Denúncia ANÔNIMA, servico: SMP_Pós, empresa: 'IDC INTERNET?', assunto: Cobrança, problema: p, quantidade: 8}
+    - {_arquivo: atual, ano: 2020, mes: 2, uf: GO, cidade: Goiás, municipio: null, canal: Usuário web, condicao: Nova, tipo: Reclamação, servico: STFC, empresa: Brisanet, assunto: COBRANÇA, problema: p, quantidade: 1}
+  - input: ref('anatel_canais')
+    rows: [{veio: call center, canal: Telefone}, {veio: mobile app, canal: Aplicativo}, {veio: usuário web, canal: Site}]
+  - input: ref('anatel_tipos')
+    rows: [{veio: reclamação, tipo: Reclamação}, {veio: denúncia anônima, tipo: Denúncia anônima}]
+  - input: ref('anatel_servicos')
+    rows: [{veio: scm, servico: Internet fixa}, {veio: smp_pós, servico: Celular pós-pago}, {veio: stfc, servico: Telefone fixo}]
+  - input: ref('anatel_empresas')
+    rows: [{veio: NET, empresa: CLARO}]
+  - input: ref('anatel_assuntos')
+    rows: [{veio: dificuldade em cancelar, tema: Cancelamento}, {veio: cobrança, tema: Cobrança}]
+  expect:
+    rows:
+    - {mes_id: 2019-12-01, municipio: '5208707', canal: Telefone, tipo: Reclamação, servico: Internet fixa, empresa: CLARO, tema: Cancelamento, quantidade: 3}
+    - {mes_id: 2020-01-01, municipio: '5208707', canal: Aplicativo, tipo: Denúncia anônima, servico: Celular pós-pago, empresa: IDC INTERNET, tema: Cobrança, quantidade: 8}
+    - {mes_id: 2020-02-01, municipio: null, canal: Site, tipo: Reclamação, servico: Telefone fixo, empresa: BRISANET, tema: Cobrança, quantidade: 1}

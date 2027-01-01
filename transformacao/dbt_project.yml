@@ -5,6 +5,7 @@ profile: armazem
 model-paths: [models]
 macro-paths: [macros]
 test-paths: [tests]
+seed-paths: [seeds]
 flags:
   send_anonymous_usage_stats: false
 models:
@@ -15,3 +16,19 @@ models:
       +materialized: table
       +contract: {enforced: true}
     painel: {+schema: painel, +materialized: table}
+    anatel:
+      +enabled: "{{ env_var('ANATEL', 'nao') == 'sim' }}"
+      +tags: [anatel]
+      +materialized: table
+seeds:
+  armazem:
+    anatel:
+      +enabled: "{{ env_var('ANATEL', 'nao') == 'sim' }}"
+      +tags: [anatel]
+      +schema: prata
+      +column_types: {veio: varchar}
+data_tests:
+  armazem:
+    anatel:
+      +enabled: "{{ env_var('ANATEL', 'nao') == 'sim' }}"
+      +tags: [anatel]

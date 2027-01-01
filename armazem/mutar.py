@@ -15,6 +15,7 @@ from pathlib import Path
 
 import duckdb
 
+from armazem.anatel import carregar as carregar_anatel
 from armazem.carregar import BANCO
 from armazem.contratos import RAIZ
 
@@ -50,9 +51,10 @@ class Estrago:
     quem: str = ""
 
 
-def achar() -> list[tuple[Estrago, str]]:
+def achar(anatel: bool = False) -> list[tuple[Estrago, str]]:
     achados = []
-    for sql in [*sorted((PROJETO / "models").rglob("*.sql")), PROJETO / "macros/comuns.sql"]:
+    modelos = [x for x in sorted((PROJETO / "models").rglob("*.sql")) if (x.parent.name == "anatel") == anatel]
+    for sql in [*modelos, *([] if anatel else [PROJETO / "macros/comuns.sql"])]:
         texto = sql.read_text()
         for tipo, padrao, novo in TROCAS:
             for m in re.finditer(padrao, texto):
@@ -63,6 +65,8 @@ def achar() -> list[tuple[Estrago, str]]:
 
 def dbt(projeto: Path, banco: Path, *args: str) -> list[dict]:
     env = {**os.environ, "ARMAZEM": str(banco), "DBT_PROFILES_DIR": "."}
+    if (projeto / ".anatel").exists():
+        env["ANATEL"], args = "sim", ("build", "--select", "tag:anatel")
     subprocess.run(["dbt", "--quiet", *args, "--target-path", str(banco.parent / "alvo")], cwd=projeto, env=env, capture_output=True, text=True)
     return json.loads((banco.parent / "alvo/run_results.json").read_text())["results"]
 
@@ -76,8 +80,10 @@ def retrato(banco: Path) -> dict[str, str]:
 def provar(estrago: Estrago, sql: str, certo: dict[str, str], limpo: Path) -> Estrago:
     with tempfile.TemporaryDirectory() as pasta:
         projeto, banco = Path(pasta) / "projeto", Path(pasta) / "a.duckdb"
-        shutil.copytree(PROJETO, projeto, ignore=shutil.ignore_patterns("target", "logs"))
+        shutil.copytree(PROJETO, projeto, ignore=shutil.ignore_patterns("target*", "logs"))
         shutil.copy(limpo, banco)
+        if "models/anatel/" in estrago.arquivo:
+            (projeto / ".anatel").touch()
         (projeto / estrago.arquivo).write_text(sql)
         ruins = [r for r in dbt(projeto, banco, "build", "--full-refresh") if r["status"] in ("fail", "error")]
         if ruins:
@@ -87,14 +93,19 @@ def provar(estrago: Estrago, sql: str, certo: dict[str, str], limpo: Path) -> Es
     return estrago
 
 
-def principal(limite: int | None = None, filtro: str = "") -> list[Estrago]:
+def principal(limite: int | None = None, filtro: str = "", anatel: bool = False) -> list[Estrago]:
     with tempfile.TemporaryDirectory() as pasta:
-        limpo = Path(pasta) / "limpo.duckdb"
-        shutil.copy(BANCO, limpo)
-        ruins = [r["unique_id"] for r in dbt(PROJETO, limpo, "build", "--full-refresh") if r["status"] in ("fail", "error")]
+        limpo, projeto = Path(pasta) / "limpo.duckdb", Path(pasta) / "projeto"
+        shutil.copytree(PROJETO, projeto, ignore=shutil.ignore_patterns("target*", "logs"))
+        if anatel:
+            carregar_anatel(limpo, onde="trim(coalesce(uf, '')) IN ('AC', 'AP', 'RR', '') OR cidade = 'Santana do Livramento'")
+            (projeto / ".anatel").touch()
+        else:
+            shutil.copy(BANCO, limpo)
+        ruins = [r["unique_id"] for r in dbt(projeto, limpo, "build", "--full-refresh") if r["status"] in ("fail", "error")]
         assert not ruins, f"os testes já falham sem estrago nenhum: {ruins}"
         certo = retrato(limpo)
-        achados = [x for x in achar() if filtro in x[0].arquivo][:limite]
+        achados = [x for x in achar(anatel) if filtro in x[0].arquivo][:limite]
         with ThreadPoolExecutor(max(1, (os.cpu_count() or 2))) as fila:
             return list(fila.map(lambda x: provar(*x, certo, limpo), achados))
 
@@ -103,10 +114,11 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--limite", type=int)
     p.add_argument("--filtro", default="", help="parte do nome do arquivo")
+    p.add_argument("--anatel", action="store_true", help="estraga o modelo da Anatel, sobre três estados")
     p.add_argument("--guardar", action="store_true")
     p.add_argument("--minimo", type=float, default=0)
     a = p.parse_args()
-    todos = principal(a.limite, a.filtro)
+    todos = principal(a.limite, a.filtro, a.anatel)
     contam = [e for e in todos if e.resultado != "sem efeito"]
     nota = 100 * sum(e.resultado == "percebido" for e in contam) / max(len(contam), 1)
     for e in todos:
@@ -114,5 +126,5 @@ if __name__ == "__main__":
             print(f"escapou  {e.arquivo}:{e.linha}  {e.tipo}: {e.antes}")
     print(f"{len(todos)} estragos, {len(todos) - len(contam)} sem efeito nestes dados. Dos {len(contam)} que mudam algum número, os testes perceberam {nota:.0f}%.")
     if a.guardar:
-        RESULTADO.write_text(json.dumps({"antes": 24.1, "nota": round(nota, 1), "estragos": [asdict(e) for e in todos]}, ensure_ascii=False, indent=1) + "\n")
+        (RESULTADO.with_name("mutacoes-anatel.json") if a.anatel else RESULTADO).write_text(json.dumps({"antes": None if a.anatel else 24.1, "nota": round(nota, 1), "estragos": [asdict(e) for e in todos]}, ensure_ascii=False, indent=1) + "\n")
     raise SystemExit(nota < a.minimo)
