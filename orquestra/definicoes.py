@@ -11,9 +11,11 @@ from pathlib import Path
 import dagster as dg
 from dagster_dbt import DbtCliResource, DbtProject, dbt_assets
 
+from armazem import anatel
 from armazem.carregar import carregar
 from armazem.contratos import RAIZ, Tabela, ler
 from armazem.lago import publicar
+from fontes.anatel import buscar
 
 QUARENTENA_ACEITA = 0.01
 CONTRATOS, TODAS = ler()
@@ -108,7 +110,16 @@ def lago() -> dg.MaterializeResult:
     return dg.MaterializeResult(metadata={"tabelas com versão nova": len(publicar())})
 
 
-@dg.asset(group_name="saida", deps=[modelo, power_bi], description="O site, em _site")
+@dg.asset(group_name="anatel", description="Reclamações da Anatel, do contrato ao modelo estrela, num banco só delas")
+def reclamacoes() -> dg.MaterializeResult:
+    buscar()
+    boas, ruins = anatel.carregar()
+    if anatel.montar():
+        raise RuntimeError("os testes do modelo da Anatel falharam")
+    return dg.MaterializeResult(metadata={"linhas": boas, "em quarentena": ruins})
+
+
+@dg.asset(group_name="saida", deps=[modelo, power_bi, reclamacoes], description="O site, em _site")
 def site() -> dg.MaterializeResult:
     rodar(sys.executable, "-m", "painel.construir")
     return dg.MaterializeResult(metadata={"páginas": sum(1 for _ in (RAIZ / "_site").rglob("*.html"))})
@@ -116,7 +127,7 @@ def site() -> dg.MaterializeResult:
 
 tudo = dg.define_asset_job("montar_tudo", selection=dg.AssetSelection.all(), description="O mesmo que ./montar.sh")
 defs = dg.Definitions(
-    assets=[cenario, *(historico(f) for f in FONTES if f in REAIS), bronze, modelo, power_bi, lago, site],
+    assets=[cenario, *(historico(f) for f in FONTES if f in REAIS), bronze, modelo, power_bi, lago, reclamacoes, site],
     jobs=[tudo],
     schedules=[dg.ScheduleDefinition(job=tudo, cron_schedule="43 8 * * *", execution_timezone="UTC")],
     resources={"dbt": DbtCliResource(project_dir=dbt, dbt_executable=os.environ.get("DBT", "dbt"))},
