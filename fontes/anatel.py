@@ -35,7 +35,7 @@ def baixar(url: str, destino: Path) -> None:
 
 def converter(csv: Path, parquet: Path) -> dict:
     with duckdb.connect() as db:
-        db.execute("CREATE VIEW t AS SELECT * FROM read_csv($1, delim = ';', header = true, all_varchar = true)", [str(csv)])
+        db.execute(f"CREATE VIEW t AS SELECT * FROM read_csv('{csv}', delim = ';', header = true, all_varchar = true)")
         veio = {c for (c,) in db.execute("SELECT column_name FROM (DESCRIBE t)").fetchall()}
         if veio - A_MAIS != set(CAMPOS):
             raise FormatoMudou(f"{csv.name}: campos novos {sorted(veio - A_MAIS - set(CAMPOS))}, campos que faltam {sorted(set(CAMPOS) - veio)}")
