@@ -8,7 +8,7 @@ Data warehouse e BI com duas partes: quatro dos meus projetos reunidos num model
 
 ## Três resultados
 
-- **O que o dado mostrou.** As reclamações de quem não consegue cancelar um serviço de telefonia cresceram 29% em um ano, enquanto o total cresceu 7% ([painel](https://anac-borba.github.io/armazem-de-dados/reclamacoes/)).
+- **O que o dado mostrou.** As reclamações sobre cancelamento de celular, internet, telefone e TV cresceram 29% em um ano, enquanto o total cresceu 7% ([painel](https://anac-borba.github.io/armazem-de-dados/reclamacoes/)).
 - **O que quase deu errado.** Cinco meses de 2020 estão repetidos nos dois arquivos da Anatel. Somar os dois contaria 1,27 milhão de registros em dobro, sem nenhum erro na tela.
 - **Quanto dá para confiar.** Plantei erros conhecidos em 990 mil linhas reais. As conferências comuns acharam 33% deles, e as que aprendem com os anos anteriores chegaram a 81% ([como medi](docs/decisoes/0018-plantar-erros-em-dado-real.md)).
 

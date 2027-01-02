@@ -8,7 +8,7 @@ A data warehouse and BI site in two parts: four of my projects ([error tracking]
 
 ## Three results
 
-- **What the data showed.** Complaints from people who cannot cancel a telecom service grew 29% in a year, while all complaints grew 7% ([dashboard, in Portuguese](https://anac-borba.github.io/armazem-de-dados/reclamacoes/)).
+- **What the data showed.** Complaints about cancelling a telecom service grew 29% in a year, while all complaints grew 7% ([dashboard, in Portuguese](https://anac-borba.github.io/armazem-de-dados/reclamacoes/)).
 - **What almost went wrong.** Five months of 2020 appear in both files the agency publishes. Adding them up would count 1.27 million records twice, with no error on screen.
 - **How far to trust it.** I planted known errors in 990,000 real rows. Common checks found 33% of them, and checks that learn from earlier years found 81% ([method, in Portuguese](docs/decisoes/0018-plantar-erros-em-dado-real.md)).
 
