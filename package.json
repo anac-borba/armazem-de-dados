@@ -14,7 +14,7 @@
     "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
-    "tsx": "^4.19.0",
+    "tsx": "^4.23.18",
     "typescript": "^7.1.2"
   }
 }
