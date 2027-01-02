@@ -27,7 +27,7 @@ O básico achou 33,3% dos erros de linha, e com o histórico foram 81,0%. O cust
 
 ## Consequências
 
-- Linha copiada não é achada. A Anatel publica linhas iguais que são pedidos diferentes, e sem um número de protocolo não há como separar.
+- Linha copiada não é achada. A Anatel publica linhas iguais que podem ser pedidos diferentes, e sem um número de protocolo não há como separar.
 - Serviço trocado só é achado em 37% dos casos, porque quase todo problema existe em mais de um serviço.
 - Parte dos alarmes é mudança de verdade, como município que trocou de nome. Eles pedem uma pessoa para olhar, então não param a carga.
 - A conferência de volume avisou em 55 de 462 meses normais. Um corte maior daria menos avisos e deixaria passar mais falhas.
