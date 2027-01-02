@@ -33,6 +33,11 @@ jobs:
         run: |
           python -m armazem.anatel
           python -m painel.mudancas | tee nota.md >> "$GITHUB_STEP_SUMMARY"
+      - name: A base limpa, num arquivo só
+        run: |
+          python -m armazem.publicar_base
+          gh release upload base-anatel dados/anatel/reclamacoes-limpas.parquet --clobber
+        env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}"}
       - name: Avisar quando chega um mês novo
         run: |
           agora=$(jq -r '."atual.parquet".ultimo_mes' dados/anatel/resumo.json)

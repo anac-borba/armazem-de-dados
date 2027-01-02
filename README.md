@@ -49,6 +49,8 @@ python3 -m http.server -d _site
 
 Para rodar só a parte da Anatel: `python3 -m fontes.anatel && python3 -m armazem.anatel`.
 
+Se você só quer os dados, a base já limpa está [num arquivo Parquet](https://github.com/anac-borba/armazem-de-dados/releases/download/base-anatel/reclamacoes-limpas.parquet), com a [descrição dos campos](kaggle/README.md).
+
 ## Onde está cada coisa
 
 | Pasta | O que tem |

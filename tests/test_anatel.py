@@ -7,6 +7,7 @@ from armazem.anatel import carregar, contrato, montar
 from armazem.carregar import ContratoQuebrado
 from armazem.contratos import RAIZ
 from armazem.plantar import trocar
+from armazem.publicar_base import escrever
 from fontes.populacao import ler
 from painel.mudancas import fora_do_costume
 from painel.reclamacoes import marca, menos_meses
@@ -84,3 +85,10 @@ def test_mes_curto_nao_parece_queda():
 def test_populacao_do_ibge():
     serie = lambda i, v: {"localidade": {"id": i}, "serie": {"2026": v}}
     assert ler(json.dumps([{"resultados": [{"series": [serie("5208707", "1500000"), serie("1", "...")]}]}])) == [("5208707", 2026, 1500000)]
+
+
+def test_base_limpa_num_arquivo_so(chegada, tmp_path):
+    carregar(tmp_path / "a.duckdb", chegada, onde="mes <> '13' AND quantidade <> 'muitas' AND ano <> '2027'")
+    assert montar(tmp_path / "a.duckdb", tmp_path / "alvo") == 0
+    assert escrever(tmp_path / "a.duckdb", tmp_path / "limpa.parquet") == (3, 6)
+    assert duckdb.execute(f"SELECT DISTINCT municipio_codigo, tema FROM '{tmp_path}/limpa.parquet'").fetchall() == [("5208707", "Cobrança")]
