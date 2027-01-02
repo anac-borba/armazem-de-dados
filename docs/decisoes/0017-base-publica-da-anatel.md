@@ -25,4 +25,6 @@ Ela passa pelo mesmo contrato e pelas mesmas camadas, mas fica num arquivo próp
 - A lista de assuntos mudou várias vezes. O tema, que é meu, junta os nomes parecidos, e comparar um problema específico só faz sentido de 2020 em diante.
 - NET conta como Claro em todos os anos, porque a própria Anatel passou a fazer isso. Outras compras de empresa não foram juntadas.
 - A base não diz quantos clientes cada empresa tem. Por isso o painel não chama a mais reclamada de pior, e usa a parte reaberta para comparar.
+- A população dos municípios vem do IBGE, na mesma rotina, e permite comparar cidades de tamanhos diferentes.
+- Quando chega um mês novo, a rotina compara com os doze anteriores e abre um aviso no repositório com o que saiu do costume.
 - Ela não está na página Consultar nem no Power BI, pelo tamanho.

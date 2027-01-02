@@ -57,6 +57,12 @@ class Reclamacoes:
         mudou = "cresceram" if agora > antes else "caíram"
         return (f"Reclamações sobre cancelar {mudou} {numero(abs(100 * (agora / antes - 1)))}% em um ano", f"Dado real, da Anatel. Foram {numero(agora)} reclamações de cancelamento contra operadoras em doze meses, e {numero(antes)} nos doze anteriores. O total de reclamações mudou bem menos: {numero(100 * (geral / geral_antes - 1))}%.", "reclamacoes/", "Ver as reclamações")
 
+    def por_habitante(self, minimo: int = 500_000) -> list[dict]:
+        return self.linhas(
+            """SELECT *, row_number() OVER (ORDER BY taxa DESC) AS lugar FROM (
+              SELECT municipio_id, m.nome, uf, pessoas, 10000.0 * sum(quantidade) / pessoas AS taxa FROM tudo JOIN ouro.dim_municipio m USING (municipio_id)
+              WHERE mes_id >= $inicio AND pessoas >= $minimo GROUP BY 1, 2, 3, 4) ORDER BY taxa DESC""", inicio=self.inicio, minimo=minimo)
+
     def cuidados(self) -> list[list[str]]:
         um = lambda sql: self.db.execute(sql).fetchone()[0]
         dobro = um("SELECT sum(quantidade) FROM bronze.anatel_reclamacoes WHERE _arquivo = 'antiga' AND ano * 100 + mes >= (SELECT min(ano * 100 + mes) FROM bronze.anatel_reclamacoes WHERE _arquivo = 'atual')")
@@ -74,7 +80,18 @@ class Reclamacoes:
             [f"{ruins} linhas vieram sem empresa e sem serviço", "Foram para a quarentena"],
         ]
 
-    def corpo(self, cartoes: str) -> str:
+    def cidades(self) -> str:
+        grandes = self.por_habitante()
+        if not grandes:
+            return ""
+        um = lambda v: numero(v, 0)
+        minha = next(c for c in grandes if c["municipio_id"] == "5208707")
+        mostra = grandes[:10] if minha in grandes[:10] else [*grandes[:9], minha]
+        return f"""<section><h2>Onde mais se reclama, pelo tamanho da cidade</h2><p>Reclamações para cada 10 mil moradores, em doze meses, nas {len(grandes)} cidades com mais de 500 mil pessoas. Goiânia fica em {minha["lugar"]}º lugar.</p>
+{barras([(f"{c['nome']} ({c['uf']})", c["taxa"]) for c in mostra], um, {f"{minha['nome']} ({minha['uf']})"})}
+<p>A população é a estimativa mais recente do IBGE. Reclamar mais também pode querer dizer que as pessoas conhecem a Anatel, e não só que o serviço é pior.</p></section>"""
+
+    def corpo(self, cartoes: str, mudou: str) -> str:
         f = lambda v: numero(v)
         pct = lambda v: numero(v, 1, "%")
         meses = self.linhas("SELECT mes_id, sum(quantidade)::BIGINT AS n FROM tudo GROUP BY 1 ORDER BY 1")
@@ -94,10 +111,12 @@ class Reclamacoes:
 <p class="aviso real"><strong>Dados reais.</strong> São {numero(linhas / 1e6, 1)} milhões de linhas publicadas pela <a href="https://www.gov.br/anatel/pt-br/dados/dados-abertos">Anatel</a> em dados abertos, sem nenhum dado de quem reclamou. A base se atualiza todo mês.</p>
 {cartoes}
 <section><h2>Mês a mês, desde 2015</h2>{linha("Reclamações por mês", [(x["mes_id"], x["n"]) for x in meses], f, mensal=True)}</section>
+{mudou}
 <div class=dupla><section><h2>Do que mais se reclama</h2><p>Últimos doze meses.</p>{barras([(t["nome"], t["agora"]) for t in temas if t["nome"] != "Outros" and t["agora"]], f, {temas[0]["nome"]})}</section>
 <section><h2>O que mais mudou</h2><p>Os problemas que mais subiram e os que mais caíram, entre os que passam de 5 mil por ano.</p>{tabela(["Problema", "Antes", "Agora", ""], [[escape(p["nome"]), f(p["antes"]), f(p["agora"]), variou(p)] for p in [*sobe, *cai[::-1]]], True)}</section></div>
 <div class=dupla><section><h2>Quem recebe mais</h2><p>Empresa com mais clientes recebe mais, então esta lista não diz quem é pior.</p>{barras([(marca(e["nome"]), e["agora"]) for e in maiores[:10]], f)}</section>
 <section><h2>Quem mais deixa a pessoa sem solução</h2><p>De cada cem reclamações, quantas a pessoa reabriu. Aqui o tamanho da empresa não pesa. Entram as que passam de 5 mil em doze meses.</p>{barras([(marca(e["nome"]), e["reabertas"]) for e in reabre[:10]], pct, {marca(reabre[0]["nome"])})}</section></div>
+{self.cidades()}
 <section><h2>Em Goiânia</h2>{linha("Reclamações por mês em Goiânia", [(x["mes_id"], x["n"]) for x in g], f, mensal=True, alto=170)}</section>
 <div class=dupla><section style=margin-top:28px><h3>Por empresa</h3>{barras([(marca(e["nome"]), e["agora"]) for e in goiania], f, {marca(goiania[0]["nome"])})}</section><section style=margin-top:28px><h3>Por tema</h3>{barras([(t["nome"], t["agora"]) for t in g_temas], f, {g_temas[0]["nome"]})}</section></div>
 <section><h2>O que precisei arrumar</h2><p>Nenhum destes problemas dá erro na tela. Sem conferir, eles só deixariam o número errado.</p>{tabela(["O que veio", "O que fiz"], [[escape(a), escape(b)] for a, b in self.cuidados()], True)}

@@ -24,6 +24,7 @@ from armazem.odcs import escrever as escrever_odcs
 from painel.graficos import barras, colunas, dia, linha, mes, numero, tabela
 from painel.linhagem import Linhagem
 from painel.medidor import Medidor
+from painel.mudancas import mudancas
 from painel.reclamacoes import DICIONARIO, Reclamacoes
 
 AQUI, SAIDA = Path(__file__).parent, RAIZ / "_site"
@@ -96,7 +97,13 @@ class Site:
     def reclamacoes(self) -> None:
         a = self.anatel
         cartoes = self.cartoes(["reclamacoes", "reclamacoes_reabertas", "reclamacoes_cancelamento"], "../", inicio=a.inicio, fim=a.fim, medidor=a.m)
-        self.pagina("reclamacoes", "Reclamações", a.corpo(cartoes), "24 milhões de linhas reais da Anatel: do que o Brasil reclama, o que mais cresceu e quem mais deixa a pessoa sem solução.")
+        self.pagina("reclamacoes", "Reclamações", a.corpo(cartoes, self.mudou()), "24 milhões de linhas reais da Anatel: do que o Brasil reclama, o que mais cresceu e quem mais deixa a pessoa sem solução.")
+
+    def mudou(self) -> str:
+        a = self.anatel
+        achadas = mudancas(a)[:6]
+        lista = "<ul>" + "".join(f"<li>{escape(m.frase())}</li>" for m in achadas) + "</ul>" if achadas else "<p>Nada saiu do costume.</p>"
+        return f"<section><h2>O que mudou em {MES_INTEIRO[a.fim.month - 1].lower()}</h2><p>Comparo cada tema, empresa e problema com os doze meses anteriores. Só aparece o que fugiu do costume.</p>{lista}</section>"
 
     def saude(self) -> None:
         f = self.f("erros")
